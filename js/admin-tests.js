@@ -2368,6 +2368,15 @@ function renderProctoringReport(events, container) {
     } else {
         initialize();
     }
+    // ==========================================
+    // ADMIN: AI AND DATABASE SETTINGS
+    // ==========================================
+
+    const menuSettingsButton = document.getElementById("menuSettingsButton");
+
+    menuSettingsButton.addEventListener("click", () => {
+        window.location.href = "ai-setting.html";
+    });
 
     // Optional functions for debugging from the browser console.
     window.AINTAdminTests = {
