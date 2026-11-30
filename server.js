@@ -2512,7 +2512,109 @@ async function deleteOldRecordings() {
 }
 deleteOldRecordings();
 setInterval(deleteOldRecordings, 60 * 60 * 1000);
+// ==========================================
+// AI SETTINGS: ADMIN PROVIDER CONFIGURATION
+// ==========================================
 
+// ADMIN: Get the logged-in admin's AI settings.
+app.get("/api/ai-settings", requireAdmin, async (req, res, next) => {
+    try {
+        const [rows] = await pool.execute(
+            `SELECT provider, model, backup_provider
+               FROM AI_Settings
+              WHERE Admin_id = ?`,
+            [req.admin.Admin_id]
+        );
+
+        if (rows.length === 0) {
+            return res.json({
+                success: true,
+                configured: false
+            });
+        }
+
+        res.json({
+            success: true,
+            configured: true,
+            provider: rows[0].provider,
+            model: rows[0].model,
+            backupProvider: rows[0].backup_provider,
+            hasApiKey: true
+        });
+    } catch (err) {
+        next(err);
+    }
+});
+
+
+// ADMIN: Save or update the logged-in admin's AI settings.
+app.post("/api/ai-settings", requireAdmin, async (req, res, next) => {
+    try {
+        const provider = String(req.body.provider || "").trim();
+        const model = String(req.body.model || "").trim();
+        const backupProvider = String(
+            req.body.backupProvider || ""
+        ).trim() || null;
+
+        const apiKey = String(req.body.apiKey || "").trim();
+
+        if (!provider || !model) {
+            return badRequest(res, "Provider and model are required.");
+        }
+
+        if (
+            provider.length > 50 ||
+            model.length > 150 ||
+            (backupProvider && backupProvider.length > 50)
+        ) {
+            return badRequest(res, "One or more settings are too long.");
+        }
+
+        // Check whether this admin already has saved settings.
+        const [existing] = await pool.execute(
+            `SELECT api_key_encrypted
+               FROM AI_Settings
+              WHERE Admin_id = ?`,
+            [req.admin.Admin_id]
+        );
+
+        // Keep the existing key if the admin leaves the field blank.
+        let encryptedKey;
+
+        if (apiKey) {
+            encryptedKey = encryptAIKey(apiKey);
+        } else if (existing.length > 0) {
+            encryptedKey = existing[0].api_key_encrypted;
+        } else {
+            return badRequest(res, "Please enter an API key.");
+        }
+
+        await pool.execute(
+            `INSERT INTO AI_Settings
+                (Admin_id, provider, api_key_encrypted, model, backup_provider)
+             VALUES (?, ?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE
+                provider = VALUES(provider),
+                api_key_encrypted = VALUES(api_key_encrypted),
+                model = VALUES(model),
+                backup_provider = VALUES(backup_provider)`,
+            [
+                req.admin.Admin_id,
+                provider,
+                encryptedKey,
+                model,
+                backupProvider
+            ]
+        );
+
+        res.json({
+            success: true,
+            message: "AI settings saved successfully."
+        });
+    } catch (err) {
+        next(err);
+    }
+});
 app.use("/api", (req, res) => {
     res.status(404).json({ success: false, error: `No such route: ${req.method} ${req.originalUrl}` });
 });
