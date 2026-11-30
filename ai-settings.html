@@ -1,0 +1,413 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AINT - AI Provider Settings</title>
+
+    <style>
+          @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap');
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f3ed;
+            color: #2f2f2f;
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+        }
+
+
+        /* HEADER */
+        header {
+            width: 100%;
+            height: 55px;
+            border: 2px solid #4db6ac;
+            background-color: #fb801cb3;
+            color: white;
+            font-size: 20px;
+            font-family: "Bebas Neue", sans-serif;
+            font-weight: 400;
+            font-style: normal;
+            word-spacing: 5px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 26px;
+            font-weight: 400;
+            text-align: center;
+        }
+        button{
+            border: 2px solid #2f9e94;
+            border-radius: 10px;
+            background-color: #4db6ac;
+            color: #ffffff;
+            padding: 10px 10px;
+            font-size: 16px;
+            font-family: Arial, sans-serif;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            margin: 10px;
+            text-decoration: none;
+        }
+
+        .page-button {
+            border: 2px solid #2f9e94;
+            border-radius: 10px;
+            background-color: #4db6ac;
+            color: #ffffff;
+            padding: 2px 5px;
+            font-size: 16px;
+            font-family: Arial, sans-serif;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            margin: 30px;
+            text-decoration: none;
+            letter-spacing: 2px;
+        }
+
+        .page-button:hover {
+            background-color: #3f9a90;
+        }
+
+        .page-button:active {
+            background-color: #fb801cb3;
+        }
+
+
+        /* MAIN CONTAINER */
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+            padding: 0;
+        }
+
+        /* SECTIONS */
+        .section {
+            background: white;
+            padding: 30px 35px;
+            margin-top: 10px;
+            margin-bottom: 22px;
+            border: 2px solid #4db6ac;
+            border-radius: 16px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.10);
+        }
+
+        /* HEADINGS */
+        h2 {
+            color: #3f9a90;
+            text-align: center;
+            margin-top: 0;
+            margin-bottom: 15px;
+            font-size: 22px;
+        }
+
+        /* DESCRIPTION */
+        .description {
+            color: #64716f;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        /* LABELS */
+        label {
+            display: block;
+            font-weight: bold;
+            margin: 18px 0 8px;
+            color: #2f2f2f;
+        }
+
+        /* INPUTS */
+        input,
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #4db6ac;
+            border-radius: 8px;
+            font-size: 15px;
+            background: white;
+            color: #2f2f2f;
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border: 2px solid #3f9a90;
+        }
+
+        /* PROVIDER GRID */
+        .provider-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        /* PROVIDER OPTIONS */
+        .provider-option {
+            background: #e0f2f1;
+            border: 1px solid #4db6ac;
+            border-radius: 10px;
+            padding: 18px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .provider-option:hover {
+            border: 2px solid #3f9a90;
+            background: #d4eeeb;
+        }
+
+        .provider-option input {
+            width: auto;
+            margin-right: 8px;
+            accent-color: #3f9a90;
+        }
+
+        .provider-option label {
+            display: inline;
+            cursor: pointer;
+            color: #3f9a90;
+        }
+
+        .provider-option p {
+            color: #64716f;
+            font-size: 13px;
+            margin-bottom: 0;
+        }
+
+        /* BUTTONS */
+        .buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        button {
+            padding: 12px 22px;
+            border: 2px solid #2f9e94;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            transition: 0.2s;
+        }
+
+        /* PRIMARY BUTTON */
+        .primary-button {
+            background: #4db6ac;
+            color: white;
+        }
+
+        .primary-button:hover {
+            background: #3f9a90;
+        }
+
+        /* SECONDARY BUTTON */
+        .secondary-button {
+            background: #e0f2f1;
+            color: #2f2f2f;
+        }
+
+        .secondary-button:hover {
+            background: #cce9e5;
+        }
+
+        /* CONNECTION STATUS */
+        .status {
+            margin-top: 15px;
+            font-size: 14px;
+            color: #64716f;
+            background: #e0f2f1;
+            border-left: 6px solid #fb801cb3;
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        /* MOBILE */
+        @media (max-width: 600px) {
+            .container {
+                padding: 0;
+            }
+
+            .section {
+                padding: 20px;
+            }
+
+            header {
+                font-size: 21px;
+            }
+
+            .provider-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .buttons {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+
+    </style>
+</head>
+<header>
+    <a href="main.html" class="page-button">Student</a>
+    <h1>Artificial Intelligent Testing Center</h1>
+    <a href="admin.html" class="page-button">Admin</a>
+</header>
+<body>
+
+    <main class="container">
+
+        <div class="section">
+            <h2>AI Provider Settings</h2>
+
+            <p class="description">
+                Connect your school's AI provider to AINT.
+                These settings will be shared by the school's administrators.
+            </p>
+        </div>
+
+        <!-- SELECT AI PROVIDER -->
+        <div class="section">
+
+            <h2>1. Select an AI Provider</h2>
+
+            <p class="description">
+                Choose which AI service your school wants to use.
+            </p>
+
+            <div class="provider-grid">
+
+                <div class="provider-option">
+                    <input type="radio" name="provider"
+                        id="gemini" value="gemini">
+                    <label for="gemini">Google Gemini</label>
+                    <p>Google's Gemini AI models.</p>
+                </div>
+
+                <div class="provider-option">
+                    <input type="radio" name="provider"
+                        id="openai" value="openai">
+                    <label for="openai">OpenAI</label>
+                    <p>OpenAI models.</p>
+                </div>
+
+                <div class="provider-option">
+                    <input type="radio" name="provider"
+                        id="groq" value="groq">
+                    <label for="groq">Groq</label>
+                    <p>Fast AI model inference.</p>
+                </div>
+
+                <div class="provider-option">
+                    <input type="radio" name="provider"
+                        id="openrouter" value="openrouter">
+                    <label for="openrouter">OpenRouter</label>
+                    <p>Access models from multiple providers.</p>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- API CONFIGURATION -->
+        <div class="section">
+
+            <h2>2. Configure Your AI Connection</h2>
+
+            <label for="apiKey">API Key</label>
+
+            <input
+                type="password"
+                id="apiKey"
+                placeholder="Enter your provider API key"
+                autocomplete="off"
+            >
+
+            <label for="model">AI Model</label>
+
+            <input
+                type="text"
+                id="model"
+                placeholder="Example: gemini-2.5-flash"
+            >
+
+            <p class="description">
+                Your API key will be stored securely by the AINT server.
+                It should never be exposed to students or returned to the browser.
+            </p>
+
+        </div>
+
+        <!-- BACKUP PROVIDER -->
+        <div class="section">
+
+            <h2>3. Backup AI Provider</h2>
+
+            <p class="description">
+                Select an optional backup provider to use if your
+                primary AI provider becomes unavailable.
+            </p>
+
+            <label for="backupProvider">
+                Backup Provider
+            </label>
+
+            <select id="backupProvider">
+                <option value="">No backup provider</option>
+                <option value="gemini">Google Gemini</option>
+                <option value="openai">OpenAI</option>
+                <option value="groq">Groq</option>
+                <option value="openrouter">OpenRouter</option>
+            </select>
+
+        </div>
+
+        <!-- CONNECTION STATUS -->
+        <div class="section">
+
+            <h2>4. Test Your Connection</h2>
+
+            <p class="description">
+                Test your API connection before saving your settings.
+            </p>
+
+            <div class="buttons">
+
+                <button type="button" class="secondary-button"
+                    id="testConnection">
+                    Test Connection
+                </button>
+
+                <button type="button" class="primary-button"
+                    id="saveSettings">
+                    Save AI Settings
+                </button>
+
+            </div>
+
+            <p class="status" id="connectionStatus">
+                No connection tested yet.
+            </p>
+
+        </div>
+
+    </main>
+
+    <script src="ai-settings.js"></script>
+</body>
+</html>
