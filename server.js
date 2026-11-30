@@ -134,6 +134,67 @@ function hashToken(tok) {
 function hashCode(code, salt) {
     return crypto.scryptSync(code, salt, 32).toString("hex");
 }
+// ==========================================
+// AI SETTINGS: API KEY ENCRYPTION
+// ==========================================
+
+// Get the private encryption key from .env.
+// It must be exactly 32 bytes (64 hexadecimal characters).
+function getAISettingsEncryptionKey() {
+    const key = process.env.AI_SETTINGS_ENCRYPTION_KEY;
+
+    if (!key || !/^[0-9a-fA-F]{64}$/.test(key)) {
+        throw new Error(
+            "AI_SETTINGS_ENCRYPTION_KEY is missing or invalid."
+        );
+    }
+
+    return Buffer.from(key, "hex");
+}
+
+// Encrypt an AI provider API key before saving it.
+function encryptAIKey(apiKey) {
+    const iv = crypto.randomBytes(12);
+
+    const cipher = crypto.createCipheriv(
+        "aes-256-gcm",
+        getAISettingsEncryptionKey(),
+        iv
+    );
+
+    let encrypted = cipher.update(apiKey, "utf8", "hex");
+    encrypted += cipher.final("hex");
+
+    const authTag = cipher.getAuthTag();
+
+    return [
+        iv.toString("hex"),
+        authTag.toString("hex"),
+        encrypted
+    ].join(":");
+}
+
+// Decrypt an API key when the backend needs to use it.
+function decryptAIKey(encryptedValue) {
+    const [ivHex, authTagHex, encrypted] = encryptedValue.split(":");
+
+    if (!ivHex || !authTagHex || !encrypted) {
+        throw new Error("Invalid encrypted AI API key.");
+    }
+
+    const decipher = crypto.createDecipheriv(
+        "aes-256-gcm",
+        getAISettingsEncryptionKey(),
+        Buffer.from(ivHex, "hex")
+    );
+
+    decipher.setAuthTag(Buffer.from(authTagHex, "hex"));
+
+    let decrypted = decipher.update(encrypted, "hex", "utf8");
+    decrypted += decipher.final("utf8");
+
+    return decrypted;
+}
 
 function isValidEmail(email) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
