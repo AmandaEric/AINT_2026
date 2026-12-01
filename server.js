@@ -260,6 +260,13 @@ app.get("/health", (_, res) => res.json({ success: true, message: "AINT server i
 app.get("/", (_, res) => res.sendFile(path.join(__dirname, "main.html")));
 app.get("/main.html", (_, res) => res.sendFile(path.join(__dirname, "main.html")));
 app.get("/admin.html", (_, res) => res.sendFile(path.join(__dirname, "admin.html")));
+app.get("/ai-settings.html", (_, res) => {
+    res.sendFile(path.join(__dirname, "ai-settings.html"));
+});
+
+app.get("/ai-settings.js", (_, res) => {
+    res.sendFile(path.join(__dirname, "ai-settings.js"));
+});
 app.get("/extension-install.html", (_, res) => {
     res.sendFile(path.join(__dirname, "extension-install.html"));
 });
