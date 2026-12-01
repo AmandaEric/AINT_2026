@@ -2374,9 +2374,11 @@ function renderProctoringReport(events, container) {
 
     const menuSettingsButton = document.getElementById("menuSettingsButton");
 
-    menuSettingsButton.addEventListener("click", () => {
-        window.location.href = "ai-settings.html";
-    });
+    if (menuSettingsButton) {
+        menuSettingsButton.addEventListener("click", () => {
+            window.location.href = "ai-settings.html";
+        });
+    }
 
     // Optional functions for debugging from the browser console.
     window.AINTAdminTests = {
