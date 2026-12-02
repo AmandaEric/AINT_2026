@@ -1539,7 +1539,7 @@ app.get("/api/tests/:code/results", requireAdmin, async (req, res, next) => {
 
 // Test codes are short, so limit how fast they can be guessed
 
-app.post("/api/tests/:code/start", rateLimit(20, 60 * 1000), async (req, res, next) => {
+app.post("/api/tests/:code/start", rateLimit(200, 60 * 1000), async (req, res, next) => {
     const code = String(req.params.code || "").trim().toUpperCase();
     const studentName = cleanStudentName(req.body?.studentName);
 
@@ -1913,8 +1913,8 @@ app.post("/api/generate-followup", rateLimit(30, 60 * 1000), async (req, res, ne
     }
 });
 
-app.post("/api/tests/:code/submit", rateLimit(10, 60 * 1000), async (req, res, next) => {
-    try {
+app.post("/api/tests/:code/submit", rateLimit(200, 60 * 1000), async (req, res, next) => {
+        try {
         const [tests] = await pool.execute(
             `SELECT t.id, t.test_name, t.grading_guidelines, a.admin_email
          FROM tests t JOIN Admin a ON a.Admin_id = t.admin_id
