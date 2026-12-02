@@ -136,8 +136,7 @@ async function loadAISettings() {
 
         updateStatus("Loading AI settings...");
 
-        const response = await fetch(AI_SETTINGS_API);
-
+        const response = await aiSettingsFetch();
         if (!response.ok) {
             throw new Error("Could not load AI settings.");
         }
@@ -238,22 +237,15 @@ async function testAIConnection() {
 
         updateStatus("Testing AI connection...");
 
-        const response = await fetch(
-            `${AI_SETTINGS_API}/test`,
-            {
-                method: "POST",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
-                body: JSON.stringify({
-                    provider,
-                    apiKey,
-                    model
-                })
-            }
-        );
+        const response = await aiSettingsFetch("/test", {
+            method: "POST",
+        
+            body: JSON.stringify({
+                provider,
+                apiKey,
+                model
+            })
+        });
 
         const result = await response.json();
 
@@ -303,24 +295,16 @@ async function saveAISettings() {
         saveSettingsButton.disabled = true;
 
         updateStatus("Saving AI settings...");
-
-        const response = await fetch(
-            AI_SETTINGS_API,
-            {
-                method: "POST",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
-                body: JSON.stringify({
-                    provider,
-                    apiKey,
-                    model,
-                    backupProvider
-                })
-            }
-        );
+        const response = await aiSettingsFetch("", {
+            method: "POST",
+        
+            body: JSON.stringify({
+                provider,
+                apiKey,
+                model,
+                backupProvider
+            })
+        });
 
         const result = await response.json();
 
