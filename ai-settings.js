@@ -40,6 +40,45 @@ const connectionStatus =
     document.getElementById("connectionStatus");
 
 // ==========================================
+// DATABASE SETTINGS ELEMENTS
+// ==========================================
+
+const DATABASE_SETTINGS_API =
+    "http://localhost:3000/api/database-settings";
+
+const schoolNameInput =
+    document.getElementById("schoolName");
+
+const databaseTypeSelect =
+    document.getElementById("databaseType");
+
+const databaseHostInput =
+    document.getElementById("databaseHost");
+
+const databasePortInput =
+    document.getElementById("databasePort");
+
+const databaseNameInput =
+    document.getElementById("databaseName");
+
+const databaseUserInput =
+    document.getElementById("databaseUser");
+
+const databasePasswordInput =
+    document.getElementById("databasePassword");
+
+const testDatabaseButton =
+    document.getElementById("testDatabaseConnection");
+
+const saveDatabaseButton =
+    document.getElementById("saveDatabaseSettings");
+
+const databaseStatus =
+    document.getElementById("databaseStatus");
+
+let databaseHasSavedPassword = false;
+
+// ==========================================
 // GET SELECTED PRIMARY PROVIDER
 // ==========================================
 
@@ -50,7 +89,8 @@ function getSelectedProvider() {
 
     return selectedProvider ? selectedProvider.value : "";
 }
-async function aiSettingsFetch(path, options = {}) {
+
+async function aiSettingsFetch(path = "", options = {}) {
 
     const token = sessionStorage.getItem("adminToken");
 
@@ -59,16 +99,16 @@ async function aiSettingsFetch(path, options = {}) {
     }
 
     return fetch(`${AI_SETTINGS_API}${path}`, {
-        method: options.method || "GET",
+        ...options,
 
         headers: {
             "Content-Type": "application/json",
-            "Authorization": "Bearer " + token
-        },
-
-        body: options.body
+            "Authorization": "Bearer " + token,
+            ...(options.headers || {})
+        }
     });
 }
+
 // ==========================================
 // UPDATE CONNECTION STATUS
 // ==========================================
@@ -314,6 +354,253 @@ async function saveAISettings() {
 }
 
 // ==========================================
+// DATABASE SETTINGS REQUEST
+// ==========================================
+
+async function databaseSettingsFetch(path = "", options = {}) {
+
+    const token = sessionStorage.getItem("adminToken");
+
+    if (!token) {
+        throw new Error("Please log in as an administrator first.");
+    }
+
+    return fetch(`${DATABASE_SETTINGS_API}${path}`, {
+        ...options,
+
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token,
+            ...(options.headers || {})
+        }
+    });
+}
+
+
+// ==========================================
+// UPDATE DATABASE STATUS
+// ==========================================
+
+function updateDatabaseStatus(message, success = null) {
+
+    databaseStatus.textContent = message;
+
+    if (success === true) {
+        databaseStatus.style.color = "#2e7d32";
+    } else if (success === false) {
+        databaseStatus.style.color = "#c62828";
+    } else {
+        databaseStatus.style.color = "#64716f";
+    }
+}
+
+
+// ==========================================
+// VALIDATE DATABASE SETTINGS
+// ==========================================
+
+function validateDatabaseSettings() {
+
+    if (!schoolNameInput.value.trim()) {
+        updateDatabaseStatus("Please enter your college name.", false);
+        return false;
+    }
+
+    if (!databaseHostInput.value.trim()) {
+        updateDatabaseStatus("Please enter your database host.", false);
+        return false;
+    }
+
+    if (!databaseNameInput.value.trim()) {
+        updateDatabaseStatus("Please enter your database name.", false);
+        return false;
+    }
+
+    if (!databaseUserInput.value.trim()) {
+        updateDatabaseStatus("Please enter your database username.", false);
+        return false;
+    }
+
+    if (!databasePasswordInput.value.trim() &&
+        !databaseHasSavedPassword) {
+
+        updateDatabaseStatus("Please enter your database password.", false);
+        return false;
+    }
+
+    return true;
+}
+
+
+// ==========================================
+// LOAD SAVED DATABASE SETTINGS
+// ==========================================
+
+async function loadDatabaseSettings() {
+
+    try {
+
+        updateDatabaseStatus("Loading database settings...");
+
+        const response = await databaseSettingsFetch();
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Could not load database settings.");
+        }
+
+        if (!result.configured) {
+            updateDatabaseStatus("No database has been configured yet.");
+            return;
+        }
+
+        schoolNameInput.value = result.schoolName || "";
+        databaseTypeSelect.value = result.databaseType || "mysql";
+        databaseHostInput.value = result.databaseHost || "";
+        databasePortInput.value = result.databasePort || 3306;
+        databaseNameInput.value = result.databaseName || "";
+        databaseUserInput.value = result.databaseUser || "";
+
+        // Never retrieve the saved database password.
+        databasePasswordInput.value = "";
+
+        databaseHasSavedPassword = result.hasPassword === true;
+
+        updateDatabaseStatus(
+            "Saved database settings loaded. Your password is protected.",
+            true
+        );
+
+    } catch (error) {
+
+        console.error("Database settings error:", error);
+
+        updateDatabaseStatus(
+            error.message || "Unable to load database settings.",
+            false
+        );
+    }
+}
+
+
+// ==========================================
+// TEST DATABASE CONNECTION
+// ==========================================
+
+async function testDatabaseConnection() {
+
+    if (!validateDatabaseSettings()) {
+        return;
+    }
+
+    try {
+
+        testDatabaseButton.disabled = true;
+
+        updateDatabaseStatus("Testing database connection...");
+
+        const response = await databaseSettingsFetch("/test", {
+            method: "POST",
+
+            body: JSON.stringify({
+                databaseType: databaseTypeSelect.value,
+                databaseHost: databaseHostInput.value.trim(),
+                databasePort: Number(databasePortInput.value),
+                databaseName: databaseNameInput.value.trim(),
+                databaseUser: databaseUserInput.value.trim(),
+                databasePassword: databasePasswordInput.value
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Database connection failed.");
+        }
+
+        updateDatabaseStatus(
+            result.message || "Database connection successful!",
+            true
+        );
+
+    } catch (error) {
+
+        console.error("Database connection error:", error);
+
+        updateDatabaseStatus(
+            error.message || "Unable to connect to the database.",
+            false
+        );
+
+    } finally {
+
+        testDatabaseButton.disabled = false;
+    }
+}
+
+
+// ==========================================
+// SAVE DATABASE SETTINGS
+// ==========================================
+
+async function saveDatabaseSettings() {
+
+    if (!validateDatabaseSettings()) {
+        return;
+    }
+
+    try {
+
+        saveDatabaseButton.disabled = true;
+
+        updateDatabaseStatus("Saving database settings...");
+
+        const response = await databaseSettingsFetch("", {
+            method: "POST",
+
+            body: JSON.stringify({
+                schoolName: schoolNameInput.value.trim(),
+                databaseType: databaseTypeSelect.value,
+                databaseHost: databaseHostInput.value.trim(),
+                databasePort: Number(databasePortInput.value),
+                databaseName: databaseNameInput.value.trim(),
+                databaseUser: databaseUserInput.value.trim(),
+                databasePassword: databasePasswordInput.value
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Could not save database settings.");
+        }
+
+        databasePasswordInput.value = "";
+        databaseHasSavedPassword = true;
+
+        updateDatabaseStatus(
+            result.message || "Database settings saved successfully!",
+            true
+        );
+
+    } catch (error) {
+
+        console.error("Save database settings error:", error);
+
+        updateDatabaseStatus(
+            error.message || "Unable to save database settings.",
+            false
+        );
+
+    } finally {
+
+        saveDatabaseButton.disabled = false;
+    }
+}
+
+
+// ==========================================
 // CONNECT BUTTONS
 // ==========================================
 
@@ -326,7 +613,15 @@ saveSettingsButton.addEventListener(
     "click",
     saveAISettings
 );
+testDatabaseButton.addEventListener(
+    "click",
+    testDatabaseConnection
+);
 
+saveDatabaseButton.addEventListener(
+    "click",
+    saveDatabaseSettings
+);
 // ==========================================
 // STARTUP
 // ==========================================
@@ -334,5 +629,7 @@ saveSettingsButton.addEventListener(
 document.addEventListener("DOMContentLoaded", () => {
 
     loadAISettings();
+
+    loadDatabaseSettings();
 
 });
