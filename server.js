@@ -2107,13 +2107,16 @@ app.post("/api/tests/:code/submit", rateLimit(200, 60 * 1000), async (req, res, 
                 })
                 .join("");
 
+
                 await sendEmail({
                     to: test.admin_email,
                     subject: `AINT result: ${studentName} – ${title} – ${result}`,
+                    text: `${studentName} completed ${title}.\nResult: ${result}\nTime: ${Math.round(durationSeconds / 60)} minutes.\n${summary || ""}`,
                     html: `<h3>${escapeHtml(studentName)} – ${escapeHtml(title)}</h3>
                            <p>Result: <strong>${escapeHtml(result)}</strong>. Time: ${Math.round(durationSeconds / 60)} min.</p>
                            ${summary ? `<p>${escapeHtml(summary)}</p>` : ""}${rows}`,
                 });
+                
 
             await pool.execute(`UPDATE Test_Scores SET email_sent = 1 WHERE Test_Scores_id = ?`, [score.insertId]);
         } catch (err) {
