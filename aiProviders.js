@@ -1,8 +1,6 @@
+
 const REQUEST_TIMEOUT_MS = 20000;
 const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
-
-// Read an env var, trimmed, so a stray space or newline can't break a key
-const env = (name) => (process.env[name] || "").trim();
 
 function httpError(status, body) {
     const err = new Error(`HTTP ${status}: ${body.slice(0, 200)}`);
@@ -14,35 +12,38 @@ function isRetryable(err) {
     return (
         RETRYABLE_STATUS.has(err.status) ||
         err.name === "TimeoutError" ||
-        // fetch() network failures (DNS, connection reset) surface as TypeError
         (err instanceof TypeError && err.message === "fetch failed")
     );
 }
 
-// Retry temporary failures (overload, rate limit, timeout, network) with backoff + jitter
 async function withRetry(fn, tries = 3) {
     for (let i = 0; i < tries; i++) {
         try {
             return await fn();
         } catch (err) {
             if (!isRetryable(err) || i === tries - 1) throw err;
-            await new Promise((r) => setTimeout(r, 1000 * 2 ** i + Math.random() * 300));
+            await new Promise((r) =>
+                setTimeout(r, 1000 * 2 ** i + Math.random() * 300)
+            );
         }
     }
 }
 
-async function callGeminiModel(model, prompt) {
+async function callGemini({ apiKey, model, prompt }) {
     const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
         {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
-                "x-goog-api-key": env("GEMINI_API_KEY"),
+                "x-goog-api-key": apiKey,
             },
             body: JSON.stringify({
                 contents: [{ parts: [{ text: prompt }] }],
-                generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    temperature: 0.2,
+                },
             }),
             signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         }
@@ -54,30 +55,31 @@ async function callGeminiModel(model, prompt) {
     const text = (data.candidates?.[0]?.content?.parts || [])
         .map((part) => part.text || "")
         .join("");
+
     if (!text) throw new Error("Empty response from Gemini");
     return text;
 }
 
-function callGemini(prompt) {
-    // Verify this model name against Google's current model list
-    const model = env("GEMINI_MODEL") || "gemini-3.8-flash";
-    return withRetry(() => callGeminiModel(model, prompt));
-}
-
-// Only used if GEMINI_FALLBACK_MODEL is set
-function callGeminiFallback(prompt) {
-    return withRetry(() => callGeminiModel(env("GEMINI_FALLBACK_MODEL"), prompt));
-}
-
-async function callOpenAICompatible({ url, apiKey, model, prompt, jsonMode = false }) {
+async function callOpenAICompatible({
+    url,
+    apiKey,
+    model,
+    prompt,
+    jsonMode = false,
+}) {
     const response = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+        headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${apiKey}`,
+        },
         body: JSON.stringify({
             model,
             temperature: 0.2,
             messages: [{ role: "user", content: prompt }],
-            ...(jsonMode && { response_format: { type: "json_object" } }),
+            ...(jsonMode && {
+                response_format: { type: "json_object" },
+            }),
         }),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
@@ -86,65 +88,104 @@ async function callOpenAICompatible({ url, apiKey, model, prompt, jsonMode = fal
 
     const data = await response.json();
     const text = data.choices?.[0]?.message?.content;
+
     if (!text) throw new Error("Empty response from provider");
     return text;
 }
 
-function callGroq(prompt) {
-    return withRetry(() =>
-        callOpenAICompatible({
-            url: "https://api.groq.com/openai/v1/chat/completions",
-            apiKey: env("GROQ_API_KEY"),
-            // FIX: the old line assigned to an undeclared variable (GROQ_MODEL = ...),
-            // which throws a ReferenceError in ES modules.
-            model: env("GROQ_MODEL") || "openai/gpt-oss-120b",
-            prompt,
-            jsonMode: true,
-        })
-    );
+async function callProvider(settings, prompt) {
+    const { provider, apiKey, model } = settings;
+
+    if (!apiKey) throw new Error(`${provider} API key is missing.`);
+    if (!model) throw new Error(`${provider} model is missing.`);
+
+    switch (provider) {
+        case "gemini":
+            return withRetry(() =>
+                callGemini({ apiKey, model, prompt })
+            );
+
+        case "openai":
+            return withRetry(() =>
+                callOpenAICompatible({
+                    url: "https://api.openai.com/v1/chat/completions",
+                    apiKey,
+                    model,
+                    prompt,
+                    jsonMode: true,
+                })
+            );
+
+        case "groq":
+            return withRetry(() =>
+                callOpenAICompatible({
+                    url: "https://api.groq.com/openai/v1/chat/completions",
+                    apiKey,
+                    model,
+                    prompt,
+                    jsonMode: true,
+                })
+            );
+
+        case "openrouter":
+            return withRetry(() =>
+                callOpenAICompatible({
+                    url: "https://openrouter.ai/api/v1/chat/completions",
+                    apiKey,
+                    model,
+                    prompt,
+                })
+            );
+
+        default:
+            throw new Error("Unsupported AI provider.");
+    }
 }
 
-function callOpenRouter(prompt) {
-    return withRetry(() =>
-        callOpenAICompatible({
-            url: "https://openrouter.ai/api/v1/chat/completions",
-            apiKey: env("OPENROUTER_API_KEY"),
-            model: env("OPENROUTER_MODEL") || "openrouter/free",
-            prompt,
-            // No jsonMode: free routed models don't all support response_format.
-            // The caller parses JSON defensively instead.
-        })
-    );
+export async function generateWithProvider(settings, prompt) {
+    return callProvider(settings, prompt);
 }
 
-export function getProviders() {
-    return [
-        { name: "Gemini", key: env("GEMINI_API_KEY"), call: callGemini },
+export async function generateWithFailover(prompt, settings) {
+    if (!settings?.provider || !settings?.apiKey || !settings?.model) {
+        throw new Error("School AI settings are not configured.");
+    }
+
+    const providers = [
         {
-            name: "Gemini (fallback model)",
-            key: env("GEMINI_FALLBACK_MODEL") ? env("GEMINI_API_KEY") : "",
-            call: callGeminiFallback,
+            provider: settings.provider,
+            apiKey: settings.apiKey,
+            model: settings.model,
         },
-        { name: "Groq", key: env("GROQ_API_KEY"), call: callGroq },
-        { name: "OpenRouter", key: env("OPENROUTER_API_KEY"), call: callOpenRouter },
     ];
-}
 
-export async function generateWithFailover(prompt) {
+    if (settings.backupProvider && settings.backupApiKey) {
+        providers.push({
+            provider: settings.backupProvider,
+            apiKey: settings.backupApiKey,
+            model: settings.backupModel || settings.model,
+        });
+    }
+
     const errors = [];
-    for (const provider of getProviders()) {
-        if (!provider.key) {
-            errors.push(`${provider.name}: no API key set, skipped`);
-            continue;
-        }
+
+    for (const provider of providers) {
         try {
-            const text = await provider.call(prompt);
-            console.log(`AI answered using: ${provider.name}`);
-            return { text, provider: provider.name };
+            const text = await callProvider(provider, prompt);
+
+            console.log(`AI answered using: ${provider.provider}`);
+
+            return {
+                text,
+                provider: provider.provider,
+            };
         } catch (err) {
-            console.warn(`${provider.name} failed: ${err.message}`);
-            errors.push(`${provider.name}: ${err.message}`);
+            console.warn(
+                `${provider.provider} failed: ${err.message}`
+            );
+            errors.push(`${provider.provider}: ${err.message}`);
         }
     }
-    throw new Error("All AI providers failed. " + errors.join(" | "));
+
+    throw new Error("All configured AI providers failed. " + errors.join(" | "));
 }

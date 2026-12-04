@@ -25,6 +25,7 @@ const AI_SETTINGS_API = "http://localhost:3000/api/ai-settings";
 // ==========================================
 
 const apiKeyInput = document.getElementById("apiKey");
+const backupApiKeyInput = document.getElementById("backupApiKey");
 const modelInput = document.getElementById("model");
 
 const backupProviderSelect =
@@ -230,6 +231,8 @@ async function testAIConnection() {
     const provider = getSelectedProvider();
     const apiKey = apiKeyInput.value.trim();
     const model = modelInput.value.trim();
+    const backupProvider = backupProviderSelect.value;
+    const backupApiKey = backupApiKeyInput.value.trim();
 
     try {
 
@@ -243,7 +246,9 @@ async function testAIConnection() {
             body: JSON.stringify({
                 provider,
                 apiKey,
-                model
+                model,
+                backupProvider,
+                backupApiKey
             })
         });
 
@@ -289,6 +294,7 @@ async function saveAISettings() {
     const apiKey = apiKeyInput.value.trim();
     const model = modelInput.value.trim();
     const backupProvider = backupProviderSelect.value;
+    const backupApiKey = backupApiKeyInput.value.trim();
 
     try {
 
@@ -302,7 +308,8 @@ async function saveAISettings() {
                 provider,
                 apiKey,
                 model,
-                backupProvider
+                backupProvider,
+                backupApiKey
             })
         });
 
@@ -316,6 +323,7 @@ async function saveAISettings() {
 
         // Clear the API key from the page after saving.
         apiKeyInput.value = "";
+        backupApiKeyInput.value = "";
 
         updateStatus(
             result.message || "AI settings saved successfully!",
