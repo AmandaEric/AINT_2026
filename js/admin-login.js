@@ -265,12 +265,21 @@ async function verifyLoginCode() {
 
         admin.token = data.token;
         admin.email = data.email;
-
+        
         sessionStorage.setItem("adminToken", admin.token);
         sessionStorage.setItem("adminEmail", admin.email);
-
+        
         setLoginMessage("");
-
+        
+        // Return to AI Settings if login was requested from that page.
+        const returnTo = sessionStorage.getItem("adminReturnTo");
+        
+        if (returnTo === "ai-settings.html") {
+            sessionStorage.removeItem("adminReturnTo");
+            window.location.replace("ai-settings.html");
+            return;
+        }
+        
         showAdminPanel(true);
 
     } catch (error) {

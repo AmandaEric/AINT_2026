@@ -98,15 +98,21 @@ function getSelectedProvider() {
     return selectedProvider ? selectedProvider.value : "";
 }
 
+function redirectToAdminLogin() {
+    sessionStorage.setItem("adminReturnTo", "ai-settings.html");
+    window.location.replace("admin.html");
+}
+
 async function aiSettingsFetch(path = "", options = {}) {
 
     const token = sessionStorage.getItem("adminToken");
 
     if (!token) {
-        throw new Error("Please log in as an administrator first.");
+        redirectToAdminLogin();
+        throw new Error("Administrator login required.");
     }
 
-    return fetch(`${AI_SETTINGS_API}${path}`, {
+    const response = await fetch(`${AI_SETTINGS_API}${path}`, {
         ...options,
 
         headers: {
@@ -115,6 +121,18 @@ async function aiSettingsFetch(path = "", options = {}) {
             ...(options.headers || {})
         }
     });
+
+    // The administrator's session has expired.
+    if (response.status === 401) {
+        sessionStorage.removeItem("adminToken");
+        sessionStorage.removeItem("adminEmail");
+
+        redirectToAdminLogin();
+
+        throw new Error("Your session expired. Please log in again.");
+    }
+
+    return response;
 }
 
 // ==========================================
@@ -627,6 +645,12 @@ saveDatabaseButton.addEventListener(
 // ==========================================
 
 document.addEventListener("DOMContentLoaded", () => {
+
+    // Require an administrator login before loading settings.
+    if (!sessionStorage.getItem("adminToken")) {
+        redirectToAdminLogin();
+        return;
+    }
 
     loadAISettings();
 
