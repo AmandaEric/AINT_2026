@@ -165,7 +165,7 @@ export async function generateWithFailover(prompt, settings) {
             apiKey: settings.backupApiKey,
             model: settings.backupModel || settings.model,
         });
-    }
+    }6
 
     const errors = [];
 

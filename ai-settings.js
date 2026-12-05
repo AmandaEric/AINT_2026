@@ -18,7 +18,14 @@
 // CONFIGURATION
 // ==========================================
 
-const AI_SETTINGS_API = "http://localhost:3000/api/ai-settings";
+// Use the local backend during development.
+// On hosted installations, use the server hosting this page.
+const BACKEND_URL =
+    location.hostname === "127.0.0.1" || location.hostname === "localhost"
+        ? "http://localhost:3000"
+        : "";
+
+const AI_SETTINGS_API = `${BACKEND_URL}/api/ai-settings`;
 
 // ==========================================
 // GET HTML ELEMENTS
@@ -45,7 +52,7 @@ const connectionStatus =
 // ==========================================
 
 const DATABASE_SETTINGS_API =
-    "http://localhost:3000/api/database-settings";
+    `${BACKEND_URL}/api/database-settings`;
 
 const schoolNameInput =
     document.getElementById("schoolName");
@@ -167,8 +174,9 @@ async function loadAISettings() {
                 settings.backupProvider;
         }
 
-        // Never retrieve or display the saved API key.
+        // Never retrieve or display saved API keys.
         apiKeyInput.value = "";
+        backupApiKeyInput.value = "";
 
         updateStatus(
             settings.provider

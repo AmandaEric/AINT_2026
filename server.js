@@ -2,7 +2,10 @@ import express from "express";
 import cors from "cors";
 import mysql from "mysql2/promise";
 import dotenv from "dotenv";
-import { generateWithFailover } from "./aiProviders.js";
+import {
+    generateWithFailover,
+    generateWithProvider
+} from "./aiProviders.js";
 import crypto from "crypto";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -1678,7 +1681,40 @@ app.post("/api/tests/:code/start", rateLimit(200, 60 * 1000), async (req, res, n
 
 
 async function askAI(system, user) {
-    const { text } = await generateWithFailover(`${system}\n\n${user}`);
+    const [rows] = await pool.execute(
+        `SELECT ai_provider, ai_api_key_encrypted, ai_model,
+                ai_backup_provider, ai_backup_api_key_encrypted
+           FROM School_Settings
+          WHERE id = 1
+          LIMIT 1`
+    );
+
+    const settings = rows[0];
+
+    if (
+        !settings ||
+        !settings.ai_provider ||
+        !settings.ai_api_key_encrypted ||
+        !settings.ai_model
+    ) {
+        throw new Error("School AI settings are not configured.");
+    }
+
+    const aiSettings = {
+        provider: settings.ai_provider,
+        apiKey: decryptAIKey(settings.ai_api_key_encrypted),
+        model: settings.ai_model,
+        backupProvider: settings.ai_backup_provider || null,
+        backupApiKey: settings.ai_backup_api_key_encrypted
+            ? decryptAIKey(settings.ai_backup_api_key_encrypted)
+            : null,
+    };
+
+    const { text } = await generateWithFailover(
+        `${system}\n\n${user}`,
+        aiSettings
+    );
+
     return text;
 }
 
@@ -2522,21 +2558,26 @@ async function deleteOldRecordings() {
 }
 deleteOldRecordings();
 setInterval(deleteOldRecordings, 60 * 60 * 1000);
+
 // ==========================================
-// AI SETTINGS: ADMIN PROVIDER CONFIGURATION
+// AI SETTINGS: SCHOOL-WIDE PROVIDER CONFIGURATION
 // ==========================================
 
-// ADMIN: Get the logged-in admin's AI settings.
+// ADMIN: Get the school's shared AI settings.
 app.get("/api/ai-settings", requireAdmin, async (req, res, next) => {
     try {
         const [rows] = await pool.execute(
-            `SELECT provider, model, backup_provider
-               FROM AI_Settings
-              WHERE Admin_id = ?`,
-            [req.admin.Admin_id]
+            `SELECT school_name, ai_provider, ai_api_key_encrypted,
+                    ai_model, ai_backup_provider,
+                    ai_backup_api_key_encrypted
+               FROM School_Settings
+              WHERE id = 1
+              LIMIT 1`
         );
 
-        if (rows.length === 0) {
+        const settings = rows[0];
+
+        if (!settings) {
             return res.json({
                 success: true,
                 configured: false
@@ -2545,11 +2586,19 @@ app.get("/api/ai-settings", requireAdmin, async (req, res, next) => {
 
         res.json({
             success: true,
-            configured: true,
-            provider: rows[0].provider,
-            model: rows[0].model,
-            backupProvider: rows[0].backup_provider,
-            hasApiKey: true
+            configured: Boolean(
+                settings.ai_provider &&
+                settings.ai_api_key_encrypted &&
+                settings.ai_model
+            ),
+            schoolName: settings.school_name,
+            provider: settings.ai_provider,
+            model: settings.ai_model,
+            backupProvider: settings.ai_backup_provider,
+            hasApiKey: Boolean(settings.ai_api_key_encrypted),
+            hasBackupApiKey: Boolean(
+                settings.ai_backup_api_key_encrypted
+            )
         });
     } catch (err) {
         next(err);
@@ -2557,9 +2606,16 @@ app.get("/api/ai-settings", requireAdmin, async (req, res, next) => {
 });
 
 
-// ADMIN: Save or update the logged-in admin's AI settings.
+// ADMIN: Save or update the school's shared AI settings.
 app.post("/api/ai-settings", requireAdmin, async (req, res, next) => {
     try {
+        const allowedProviders = new Set([
+            "gemini",
+            "openai",
+            "groq",
+            "openrouter"
+        ]);
+
         const provider = String(req.body.provider || "").trim();
         const model = String(req.body.model || "").trim();
         const backupProvider = String(
@@ -2567,9 +2623,30 @@ app.post("/api/ai-settings", requireAdmin, async (req, res, next) => {
         ).trim() || null;
 
         const apiKey = String(req.body.apiKey || "").trim();
+        const backupApiKey = String(
+            req.body.backupApiKey || ""
+        ).trim();
 
         if (!provider || !model) {
             return badRequest(res, "Provider and model are required.");
+        }
+
+        if (!allowedProviders.has(provider)) {
+            return badRequest(res, "Invalid primary AI provider.");
+        }
+
+        if (
+            backupProvider &&
+            !allowedProviders.has(backupProvider)
+        ) {
+            return badRequest(res, "Invalid backup AI provider.");
+        }
+
+        if (backupProvider === provider) {
+            return badRequest(
+                res,
+                "The backup provider must be different from the primary provider."
+            );
         }
 
         if (
@@ -2580,51 +2657,195 @@ app.post("/api/ai-settings", requireAdmin, async (req, res, next) => {
             return badRequest(res, "One or more settings are too long.");
         }
 
-        // Check whether this admin already has saved settings.
-        const [existing] = await pool.execute(
-            `SELECT api_key_encrypted
-               FROM AI_Settings
-              WHERE Admin_id = ?`,
-            [req.admin.Admin_id]
+        const [existingRows] = await pool.execute(
+            `SELECT ai_provider, ai_api_key_encrypted,
+                    ai_backup_provider, ai_backup_api_key_encrypted
+               FROM School_Settings
+              WHERE id = 1
+              LIMIT 1`
         );
 
-        // Keep the existing key if the admin leaves the field blank.
+        const existing = existingRows[0];
+
+        if (!existing) {
+            return badRequest(
+                res,
+                "School settings could not be found. Please contact the system administrator."
+            );
+        }
+
+        // Keep the primary key if the provider has not changed
+        // and the password field is left blank.
         let encryptedKey;
 
         if (apiKey) {
             encryptedKey = encryptAIKey(apiKey);
-        } else if (existing.length > 0) {
-            encryptedKey = existing[0].api_key_encrypted;
+        } else if (
+            existing.ai_api_key_encrypted &&
+            existing.ai_provider === provider
+        ) {
+            encryptedKey = existing.ai_api_key_encrypted;
         } else {
-            return badRequest(res, "Please enter an API key.");
+            return badRequest(
+                res,
+                "Please enter an API key for the primary provider."
+            );
+        }
+
+        // Handle the optional backup provider.
+        let encryptedBackupKey = null;
+
+        if (backupProvider) {
+            if (backupApiKey) {
+                encryptedBackupKey = encryptAIKey(backupApiKey);
+            } else if (
+                existing.ai_backup_api_key_encrypted &&
+                existing.ai_backup_provider === backupProvider
+            ) {
+                encryptedBackupKey =
+                    existing.ai_backup_api_key_encrypted;
+            } else {
+                return badRequest(
+                    res,
+                    "Please enter an API key for the backup provider."
+                );
+            }
         }
 
         await pool.execute(
-            `INSERT INTO AI_Settings
-                (Admin_id, provider, api_key_encrypted, model, backup_provider)
-             VALUES (?, ?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE
-                provider = VALUES(provider),
-                api_key_encrypted = VALUES(api_key_encrypted),
-                model = VALUES(model),
-                backup_provider = VALUES(backup_provider)`,
+            `UPDATE School_Settings
+                SET ai_provider = ?,
+                    ai_api_key_encrypted = ?,
+                    ai_model = ?,
+                    ai_backup_provider = ?,
+                    ai_backup_api_key_encrypted = ?
+              WHERE id = 1`,
             [
-                req.admin.Admin_id,
                 provider,
                 encryptedKey,
                 model,
-                backupProvider
+                backupProvider,
+                encryptedBackupKey
             ]
         );
 
         res.json({
             success: true,
-            message: "AI settings saved successfully."
+            message: "School AI settings saved successfully."
         });
     } catch (err) {
         next(err);
     }
 });
+
+ // ADMIN: Test the school's AI provider connection.
+ app.post("/api/ai-settings/test", requireAdmin, async (req, res) => {
+    try {
+        const allowedProviders = new Set([
+            "gemini",
+            "openai",
+            "groq",
+            "openrouter"
+        ]);
+
+        const provider = String(req.body.provider || "").trim();
+        const model = String(req.body.model || "").trim();
+        const backupProvider = String(
+            req.body.backupProvider || ""
+        ).trim() || null;
+
+        let apiKey = String(req.body.apiKey || "").trim();
+        let backupApiKey = String(
+            req.body.backupApiKey || ""
+        ).trim();
+
+        if (!provider || !model || !allowedProviders.has(provider)) {
+            return badRequest(res, "Please select a valid provider and model.");
+        }
+
+        if (
+            backupProvider &&
+            (!allowedProviders.has(backupProvider) ||
+                backupProvider === provider)
+        ) {
+            return badRequest(res, "Please select a different backup provider.");
+        }
+
+        // Load saved keys if the password fields were left blank.
+        const [rows] = await pool.execute(
+            `SELECT ai_provider, ai_api_key_encrypted,
+                    ai_backup_provider, ai_backup_api_key_encrypted
+               FROM School_Settings
+              WHERE id = 1
+              LIMIT 1`
+        );
+
+        const saved = rows[0];
+
+        if (!apiKey && saved?.ai_provider === provider &&
+            saved.ai_api_key_encrypted) {
+            apiKey = decryptAIKey(saved.ai_api_key_encrypted);
+        }
+
+        if (
+            backupProvider &&
+            !backupApiKey &&
+            saved?.ai_backup_provider === backupProvider &&
+            saved.ai_backup_api_key_encrypted
+        ) {
+            backupApiKey = decryptAIKey(
+                saved.ai_backup_api_key_encrypted
+            );
+        }
+
+        if (!apiKey) {
+            return badRequest(res, "Please enter the primary provider API key.");
+        }
+
+        const testPrompt = 'Return this exact JSON: {"connection":"successful"}';
+
+        // Test the primary provider.
+        await generateWithProvider(
+            { provider, apiKey, model },
+            testPrompt
+        );
+
+        // Test the backup provider too, if one was selected.
+        if (backupProvider) {
+            if (!backupApiKey) {
+                return badRequest(
+                    res,
+                    "Please enter the backup provider API key."
+                );
+            }
+
+            await generateWithProvider(
+                {
+                    provider: backupProvider,
+                    apiKey: backupApiKey,
+                    model
+                },
+                testPrompt
+            );
+        }
+
+        res.json({
+            success: true,
+            message: backupProvider
+                ? "Primary and backup AI connections successful!"
+                : "AI connection successful!"
+        });
+    } catch (err) {
+        console.error("AI CONNECTION TEST ERROR:", err.message);
+
+        res.status(400).json({
+            success: false,
+            message: "AI connection failed. Please check your provider, model, and API key."
+        });
+    }
+});
+
+
 app.use("/api", (req, res) => {
     res.status(404).json({ success: false, error: `No such route: ${req.method} ${req.originalUrl}` });
 });

@@ -66,6 +66,28 @@ CREATE TABLE `AI_Settings` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `School_Settings`
+--
+
+CREATE TABLE `School_Settings` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `school_name` varchar(255) DEFAULT NULL,
+  `ai_provider` varchar(50) DEFAULT NULL,
+  `ai_api_key_encrypted` text DEFAULT NULL,
+  `ai_model` varchar(150) DEFAULT NULL,
+  `ai_backup_provider` varchar(50) DEFAULT NULL,
+  `ai_backup_api_key_encrypted` text DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+INSERT INTO `School_Settings` (`id`, `school_name`)
+VALUES (1, 'My School');
+
+
+
+--
 -- Table structure for table `Allowed_Tabs`
 --
 
