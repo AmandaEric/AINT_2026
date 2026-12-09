@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AINT - School Setup</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="aintIcon.png">
+    <style>
+        [hidden] { display: none !important; }
+        .setup-box {
+            max-width: 600px;
+            margin: 30px auto;
+            padding: 20px 25px;
+            background: #fff;
+            border: 2px solid #4db6ac;
+            border-radius: 16px;
+        }
+        .setup-box label { display: block; font-weight: bold; margin: 14px 0 6px; }
+        .setup-box input[type="text"],
+        .setup-box input[type="password"],
+        .setup-box input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #4db6ac;
+            border-radius: 8px;
+            box-sizing: border-box;
+        }
+        .setup-status { margin-top: 12px; font-size: 14px; min-height: 1.2em; }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="main.html" class="page-button">Student</a>
+        <h1>Artificial Intelligent Testing Center</h1>
+        <a href="admin.html" class="page-button">Admin</a>
+    </header>
+
+    <!-- STEP 1: SETUP CODE -->
+    <div class="setup-box" id="stepCode">
+        <h2>School Setup</h2>
+        <p>Enter the setup code AINT gave your school.</p>
+        <label for="setupCode">Setup code</label>
+        <input id="setupCode" type="text" autocomplete="off" placeholder="ABCD-EFGH-JKLM">
+        <button id="verifyButton" type="button">Continue</button>
+        <p class="setup-status" id="codeStatus"></p>
+    </div>
+
+    <!-- STEP 2: DATABASE -->
+    <div class="setup-box" id="stepDatabase" hidden>
+        <h2>School Database</h2>
+        <p>Enter the connection details for your school's <strong>empty</strong> MySQL database.
+           AINT will create its tables there.</p>
+
+        <label for="dbHost">Database host</label>
+        <input id="dbHost" type="text" autocomplete="off" placeholder="your-database-host.com">
+
+        <label for="dbPort">Port</label>
+        <input id="dbPort" type="number" value="3306">
+
+        <label for="dbName">Database name</label>
+        <input id="dbName" type="text" autocomplete="off">
+
+        <label for="dbUser">Username</label>
+        <input id="dbUser" type="text" autocomplete="off">
+
+        <label for="dbPassword">Password</label>
+        <input id="dbPassword" type="password" autocomplete="new-password">
+
+        <label for="allowedAdminDomains">Approved Administrator Email Domains</label>
+        <input id="allowedAdminDomains" type="text"
+               placeholder="school.edu, district.org">
+        <small>Only people with these email domains can register as administrators.</small>
+
+        <label><input id="dbSsl" type="checkbox"> Use SSL (required by some hosts)</label>
+
+        <button id="testButton" type="button">Test Connection</button>
+        <button id="saveButton" type="button">Save and Set Up Database</button>
+        <p class="setup-status" id="dbStatus"></p>
+
+        <p><a href="ai-settings.html">My database is already set up &mdash; continue to AI settings</a></p>
+    </div>
+
+    <!-- STEP 3: DONE -->
+    <div class="setup-box" id="stepDone" hidden>
+        <h2>Database Ready</h2>
+        <p id="doneMessage"></p>
+        <p><a class="page-button" href="ai-settings.html">Continue to AI settings</a></p>
+    </div>
+
+    <script>
+        const BACKEND_URL =
+            location.hostname === "127.0.0.1" || location.hostname === "localhost"
+                ? "http://localhost:3000"
+                : "";
+
+        const $ = (id) => document.getElementById(id);
+
+        function showStep(name) {
+            $("stepCode").hidden = name !== "code";
+            $("stepDatabase").hidden = name !== "database";
+            $("stepDone").hidden = name !== "done";
+        }
+
+        function setStatus(el, message, ok) {
+            el.textContent = message;
+            el.style.color = ok === true ? "#2e7d32" : ok === false ? "#c62828" : "#64716f";
+        }
+
+        async function api(path, options = {}) {
+            const token = sessionStorage.getItem("setupToken");
+
+            const response = await fetch(BACKEND_URL + path, {
+                ...options,
+                headers: {
+                    "Content-Type": "application/json",
+                    ...(token ? { "X-Setup-Token": token } : {}),
+                    ...(options.headers || {})
+                }
+            });
+
+            let data = {};
+            try { data = await response.json(); } catch { /* not JSON */ }
+
+            // An expired setup session sends the person back to the code screen.
+            if (response.status === 401 && token && path !== "/api/setup/verify") {
+                sessionStorage.removeItem("setupToken");
+                showStep("code");
+                throw new Error("Your setup session expired. Enter the setup code again.");
+            }
+
+            return { response, data };
+        }
+
+        // ---- Step 1: verify the setup code ----
+        $("verifyButton").addEventListener("click", async () => {
+            const code = $("setupCode").value.trim();
+
+            if (!code) {
+                setStatus($("codeStatus"), "Please enter your setup code.", false);
+                return;
+            }
+
+            $("verifyButton").disabled = true;
+            setStatus($("codeStatus"), "Checking...", null);
+
+            try {
+                const { response, data } = await api("/api/setup/verify", {
+                    method: "POST",
+                    body: JSON.stringify({ code })
+                });
+
+                if (!response.ok) {
+                    throw new Error(data.error || "Could not verify the setup code.");
+                }
+
+                sessionStorage.setItem("setupToken", data.setupToken);
+                $("setupCode").value = "";
+                setStatus($("codeStatus"), "", null);
+                showStep("database");
+            } catch (err) {
+                setStatus($("codeStatus"), err.message, false);
+            } finally {
+                $("verifyButton").disabled = false;
+            }
+        });
+
+        $("setupCode").addEventListener("keydown", (e) => {
+            if (e.key === "Enter") $("verifyButton").click();
+        });
+
+        // ---- Step 2: test or save the database ----
+        function databaseBody() {
+            return JSON.stringify({
+                host: $("dbHost").value.trim(),
+                port: Number($("dbPort").value) || 3306,
+                database: $("dbName").value.trim(),
+                user: $("dbUser").value.trim(),
+                password: $("dbPassword").value,
+                ssl: $("dbSsl").checked,
+                allowedAdminDomains: $("allowedAdminDomains").value.trim()
+            });
+        }
+
+        async function runDatabaseRequest(path, busyText, onSuccess) {
+            $("testButton").disabled = true;
+            $("saveButton").disabled = true;
+            setStatus($("dbStatus"), busyText, null);
+
+            try {
+                const { response, data } = await api(path, {
+                    method: "POST",
+                    body: databaseBody()
+                });
+
+                if (!response.ok || data.success === false) {
+                    throw new Error(data.error || data.message || "That did not work.");
+                }
+
+                setStatus($("dbStatus"), data.message || "Done.", true);
+                if (onSuccess) onSuccess(data);
+            } catch (err) {
+                setStatus($("dbStatus"), err.message, false);
+            } finally {
+                $("testButton").disabled = false;
+                $("saveButton").disabled = false;
+            }
+        }
+
+        $("testButton").addEventListener("click", () => {
+            runDatabaseRequest("/api/setup/database/test", "Testing connection...");
+        });
+
+        $("saveButton").addEventListener("click", () => {
+            runDatabaseRequest("/api/setup/database", "Setting up your database...", (data) => {
+                $("dbPassword").value = "";
+                $("doneMessage").textContent = data.message || "Your database is ready.";
+                showStep("done");
+            });
+        });
+
+        // ---- On load: keep the session if the token is still valid ----
+        (async function start() {
+            if (!sessionStorage.getItem("setupToken")) {
+                showStep("code");
+                return;
+            }
+
+            try {
+                const { response } = await api("/api/setup/status");
+                showStep(response.ok ? "database" : "code");
+            } catch {
+                showStep("code");
+            }
+        })();
+    </script>
+</body>
+</html>

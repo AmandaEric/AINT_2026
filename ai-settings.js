@@ -26,6 +26,7 @@ const BACKEND_URL =
         : "";
 
 const AI_SETTINGS_API = `${BACKEND_URL}/api/ai-settings`;
+const EMAIL_SETTINGS_API = `${BACKEND_URL}/api/email-settings`;
 
 // ==========================================
 // GET HTML ELEMENTS
@@ -86,6 +87,17 @@ const databaseStatus =
 
 let databaseHasSavedPassword = false;
 
+const emailSenderNameInput = document.getElementById("emailSenderName");
+const emailSenderAddressInput = document.getElementById("emailSenderAddress");
+const emailSmtpHostInput = document.getElementById("emailSmtpHost");
+const emailSmtpPortInput = document.getElementById("emailSmtpPort");
+const emailSecuritySelect = document.getElementById("emailSecurity");
+const emailSmtpUsernameInput = document.getElementById("emailSmtpUsername");
+const emailSmtpPasswordInput = document.getElementById("emailSmtpPassword");
+const testEmailButton = document.getElementById("testEmailConnection");
+const saveEmailButton = document.getElementById("saveEmailSettings");
+const emailStatus = document.getElementById("emailStatus");
+
 // ==========================================
 // GET SELECTED PRIMARY PROVIDER
 // ==========================================
@@ -103,27 +115,48 @@ function redirectToAdminLogin() {
     window.location.replace("admin.html");
 }
 
-async function aiSettingsFetch(path = "", options = {}) {
+function redirectToSetup() {
+    window.location.replace("setup.html");
+}
+
+async function aiSettingsFetch(path = "", options = {}, apiBase = AI_SETTINGS_API) {
 
     const token = sessionStorage.getItem("adminToken");
+    const setupToken = sessionStorage.getItem("setupToken");
 
     if (!token) {
         redirectToAdminLogin();
         throw new Error("Administrator login required.");
     }
 
-    const response = await fetch(`${AI_SETTINGS_API}${path}`, {
+    if (!setupToken) {
+        redirectToSetup();
+        throw new Error("School setup code required.");
+    }
+
+    const response = await fetch(`${apiBase}${path}`, {
         ...options,
 
         headers: {
             "Content-Type": "application/json",
             "Authorization": "Bearer " + token,
+            "X-Setup-Token": setupToken,
             ...(options.headers || {})
         }
     });
 
-    // The administrator's session has expired.
     if (response.status === 401) {
+        let message = "";
+        try { message = (await response.clone().json()).error || ""; } catch { }
+
+        // The setup session expired: go back to the setup code screen.
+        if (/setup/i.test(message)) {
+            sessionStorage.removeItem("setupToken");
+            redirectToSetup();
+            throw new Error("Setup session expired. Enter the setup code again.");
+        }
+
+        // The administrator's session expired.
         sessionStorage.removeItem("adminToken");
         sessionStorage.removeItem("adminEmail");
 
@@ -619,6 +652,108 @@ async function saveDatabaseSettings() {
 
 
 // ==========================================
+
+// ==========================================
+// SCHOOL EMAIL SETTINGS
+// ==========================================
+
+function updateEmailStatus(message, success = null) {
+    emailStatus.textContent = message;
+    emailStatus.style.color =
+        success === true ? "#2e7d32" :
+        success === false ? "#c62828" : "#64716f";
+}
+
+function getEmailSettings() {
+    return {
+        senderName: emailSenderNameInput.value.trim(),
+        senderAddress: emailSenderAddressInput.value.trim(),
+        host: emailSmtpHostInput.value.trim(),
+        port: Number(emailSmtpPortInput.value),
+        security: emailSecuritySelect.value,
+        username: emailSmtpUsernameInput.value.trim(),
+        password: emailSmtpPasswordInput.value
+    };
+}
+
+async function loadEmailSettings() {
+    try {
+        const response = await aiSettingsFetch("", {}, EMAIL_SETTINGS_API);
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Unable to load email settings.");
+        }
+
+        emailSenderNameInput.value = result.senderName || "";
+        emailSenderAddressInput.value = result.senderAddress || "";
+        emailSmtpHostInput.value = result.host || "";
+        emailSmtpPortInput.value = result.port || 587;
+        emailSecuritySelect.value = result.security || "starttls";
+        emailSmtpUsernameInput.value = result.username || "";
+        emailSmtpPasswordInput.value = "";
+
+        updateEmailStatus(
+            result.configured
+                ? "Saved email settings loaded. Leave the password blank to keep the saved password."
+                : "No school email settings saved yet."
+        );
+    } catch (error) {
+        console.error("Load email settings error:", error);
+        updateEmailStatus(error.message, false);
+    }
+}
+
+async function saveEmailSettings() {
+    saveEmailButton.disabled = true;
+    try {
+        const response = await aiSettingsFetch(
+            "",
+            { method: "POST", body: JSON.stringify(getEmailSettings()) },
+            EMAIL_SETTINGS_API
+        );
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Unable to save email settings.");
+        }
+
+        emailSmtpPasswordInput.value = "";
+        updateEmailStatus(result.message || "Email settings saved successfully!", true);
+    } catch (error) {
+        console.error("Save email settings error:", error);
+        updateEmailStatus(error.message, false);
+    } finally {
+        saveEmailButton.disabled = false;
+    }
+}
+
+async function testEmailConnection() {
+    testEmailButton.disabled = true;
+    try {
+        const response = await aiSettingsFetch(
+            "/test",
+            { method: "POST", body: JSON.stringify(getEmailSettings()) },
+            EMAIL_SETTINGS_API
+        );
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Email connection test failed.");
+        }
+
+        updateEmailStatus(
+            result.message || "Test email sent successfully. Check your administrator inbox.",
+            true
+        );
+    } catch (error) {
+        console.error("Test email error:", error);
+        updateEmailStatus(error.message, false);
+    } finally {
+        testEmailButton.disabled = false;
+    }
+}
+
 // CONNECT BUTTONS
 // ==========================================
 
@@ -640,6 +775,9 @@ saveDatabaseButton.addEventListener(
     "click",
     saveDatabaseSettings
 );
+
+testEmailButton.addEventListener("click", testEmailConnection);
+saveEmailButton.addEventListener("click", saveEmailSettings);
 // ==========================================
 // STARTUP
 // ==========================================
@@ -655,5 +793,7 @@ document.addEventListener("DOMContentLoaded", () => {
     loadAISettings();
 
     loadDatabaseSettings();
+
+    loadEmailSettings();
 
 });

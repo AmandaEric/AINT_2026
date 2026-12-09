@@ -7,7 +7,8 @@
         "start:server": "node server.js",
         "start:ai": "node aiguide.js",
         "dev": "node server.js",
-        "migrate": "node migrate.js"
+        "migrate": "node migrate.js",
+        "generate-setup-code": "node generate-setup-code.js"
     },
     "dependencies": {
         "@google/generative-ai": "^0.24.1",

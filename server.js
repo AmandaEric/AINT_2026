@@ -10,6 +10,8 @@ import crypto from "crypto";
 import path from "path";
 import { fileURLToPath } from "url";
 import multer from "multer";
+import fs from "fs";
+import nodemailer from "nodemailer";
 
 // ES modules don't have __dirname, so build it
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -37,16 +39,83 @@ app.use(
 // than the default. Each image is also capped separately (MAX_IMAGE_LENGTH).
 app.use(express.json({ limit: "10mb" }));
 
-const pool = mysql.createPool({
-    socketPath: process.env.DB_HOST ? undefined : (process.env.DB_SOCKET || undefined),
-    host: process.env.DB_HOST,
-    port: Number(process.env.DB_PORT) || 3306,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
-    waitForConnections: true,
-    connectionLimit: 10,
-});
+// ==========================================
+// SCHOOL DATABASE CONFIGURATION
+// ==========================================
+// If school-config.json exists (written by the setup page), the server uses
+// it. Otherwise it uses the DB_* values in .env, exactly as before.
+// The file is encrypted with AI_SETTINGS_ENCRYPTION_KEY.
+
+const SCHOOL_CONFIG_PATH = path.join(__dirname, "school-config.json");
+
+function readSchoolConfig() {
+    try {
+        if (!fs.existsSync(SCHOOL_CONFIG_PATH)) return null;
+
+        const encrypted = fs.readFileSync(SCHOOL_CONFIG_PATH, "utf8").trim();
+
+        // decryptAIKey/encryptAIKey are general-purpose AES-256-GCM helpers
+        // defined further down; the name is historical.
+        return JSON.parse(decryptAIKey(encrypted));
+    } catch (err) {
+        console.error("COULD NOT READ school-config.json:", err.message);
+        return null;
+    }
+}
+
+function writeSchoolConfig(config) {
+    fs.writeFileSync(
+        SCHOOL_CONFIG_PATH,
+        encryptAIKey(JSON.stringify(config)),
+        { mode: 0o600 }
+    );
+}
+
+function getDatabaseSettings() {
+    const saved = readSchoolConfig()?.database;
+
+    if (saved) {
+        return {
+            source: "school-config.json",
+            host: saved.host,
+            port: Number(saved.port) || 3306,
+            user: saved.user,
+            password: saved.password,
+            database: saved.database,
+            ssl: Boolean(saved.ssl),
+        };
+    }
+
+    return {
+        source: ".env",
+        socketPath: process.env.DB_HOST ? undefined : (process.env.DB_SOCKET || undefined),
+        host: process.env.DB_HOST,
+        port: Number(process.env.DB_PORT) || 3306,
+        user: process.env.DB_USER,
+        password: process.env.DB_PASSWORD,
+        database: process.env.DB_NAME,
+        ssl: false,
+    };
+}
+
+function buildPool(settings) {
+    return mysql.createPool({
+        socketPath: settings.socketPath,
+        host: settings.host,
+        port: settings.port,
+        user: settings.user,
+        password: settings.password,
+        database: settings.database,
+        ssl: settings.ssl ? {} : undefined,
+        waitForConnections: true,
+        connectionLimit: 10,
+    });
+}
+
+// "let" instead of "const" so the setup page can swap the connection later.
+const initialDbSettings = getDatabaseSettings();
+let pool = buildPool(initialDbSettings);
+console.log(`Database settings loaded from ${initialDbSettings.source}.`);
 // ==========================================
 // PDF READING MATERIAL UPLOAD SETTINGS
 // ==========================================
@@ -71,8 +140,82 @@ const AINT_SECRET = process.env.AINT_SECRET;
 
 async function sendEmail({ to, subject, text, html }) {
     try {
+        // First, check whether this school has configured its own SMTP server.
+        const [rows] = await pool.execute(
+            `SELECT
+                email_from_name,
+                email_from_address,
+                smtp_host,
+                smtp_port,
+                smtp_secure,
+                smtp_require_tls,
+                smtp_username,
+                smtp_password_encrypted
+             FROM School_Settings
+             WHERE id = 1
+             LIMIT 1`
+        );
+
+        const settings = rows[0];
+
+        const smtpFields = [
+            settings?.email_from_name,
+            settings?.email_from_address,
+            settings?.smtp_host,
+            settings?.smtp_port,
+            settings?.smtp_username,
+            settings?.smtp_password_encrypted
+        ];
+
+        const smtpStarted = smtpFields.some(
+            value => value !== null && value !== undefined && value !== ""
+        );
+
+        if (smtpStarted) {
+            // If SMTP setup has been started, require all necessary settings.
+            if (
+                !settings.email_from_address ||
+                !settings.smtp_host ||
+                !settings.smtp_port ||
+                !settings.smtp_username ||
+                !settings.smtp_password_encrypted
+            ) {
+                throw new Error(
+                    "School SMTP settings are incomplete. Finish configuring email settings."
+                );
+            }
+
+            const transporter = nodemailer.createTransport({
+                host: settings.smtp_host,
+                port: Number(settings.smtp_port),
+                secure: Boolean(settings.smtp_secure),
+                requireTLS: Boolean(settings.smtp_require_tls),
+                auth: {
+                    user: settings.smtp_username,
+                    pass: decryptAIKey(settings.smtp_password_encrypted)
+                }
+            });
+
+            await transporter.sendMail({
+                from: {
+                    name: settings.email_from_name || "AINT",
+                    address: settings.email_from_address
+                },
+                to,
+                subject,
+                text,
+                html
+            });
+
+            console.log("School SMTP email sent successfully to:", to);
+            return;
+        }
+
+        // No school SMTP settings yet: use the existing Google Apps Script.
         if (!APPS_SCRIPT_URL || !AINT_SECRET) {
-            throw new Error("Missing Google Apps Script configuration.");
+            throw new Error(
+                "School SMTP email is not configured and Google Apps Script fallback is unavailable."
+            );
         }
 
         const response = await fetch(APPS_SCRIPT_URL, {
@@ -90,7 +233,6 @@ async function sendEmail({ to, subject, text, html }) {
         });
 
         const responseText = await response.text();
-
         let result;
 
         try {
@@ -102,10 +244,12 @@ async function sendEmail({ to, subject, text, html }) {
         }
 
         if (!response.ok || !result.success) {
-            throw new Error(result.error || `Email request failed: ${response.status}`);
+            throw new Error(
+                result.error || `Email request failed: ${response.status}`
+            );
         }
 
-        console.log("Email sent successfully to:", to);
+        console.log("Google Apps Script email sent successfully to:", to);
 
     } catch (error) {
         throw new Error(`Email failed: ${error.message}`);
@@ -252,6 +396,381 @@ function rateLimit(max, windowMs) {
         next();
     };
 }
+// ==========================================
+// SCHOOL SETUP GATE
+// ==========================================
+// The school's setup code is checked against SETUP_CODE_HASH in .env.
+// A correct code earns a short-lived setup token, kept only in memory.
+
+const SETUP_TOKEN_MINUTES = 30;
+const SETUP_MAX_FAILED = 5;
+const SETUP_LOCKOUT_MINUTES = 15;
+
+const setupTokens = new Map();   // tokenHash -> expiry time
+const setupFailures = new Map(); // ip -> { count, lockedUntil }
+
+// Uppercase and strip dashes/spaces, same as generate-setup-code.js.
+function normalizeSetupCode(code) {
+    return String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+function setupCodeMatches(code) {
+    const stored = (process.env.SETUP_CODE_HASH || "").trim();
+    const [salt, hash] = stored.split(":");
+
+    if (!salt || !/^[0-9a-f]{64}$/i.test(hash || "")) return false;
+
+    const expected = Buffer.from(hash, "hex");
+    const given = crypto.scryptSync(normalizeSetupCode(code), salt, 32);
+
+    return crypto.timingSafeEqual(expected, given);
+}
+
+function pruneSetupTokens() {
+    const now = Date.now();
+    for (const [key, expiresAt] of setupTokens) {
+        if (expiresAt <= now) setupTokens.delete(key);
+    }
+}
+
+// Use this on any route that only the school's setup code holder may reach.
+function requireSetup(req, res, next) {
+    const token = String(req.headers["x-setup-token"] || "").trim();
+
+    if (!token) {
+        return res.status(401).json({ success: false, error: "Setup code required." });
+    }
+
+    pruneSetupTokens();
+
+    const expiresAt = setupTokens.get(hashToken(token));
+
+    if (!expiresAt || expiresAt <= Date.now()) {
+        return res.status(401).json({
+            success: false,
+            error: "Setup session expired. Enter the setup code again."
+        });
+    }
+
+    next();
+}
+
+app.post("/api/setup/verify", rateLimit(20, 60 * 1000), (req, res) => {
+    // If the school has no setup code configured, setup stays closed.
+    if (!process.env.SETUP_CODE_HASH) {
+        return res.status(503).json({
+            success: false,
+            error: "Setup is not enabled on this installation."
+        });
+    }
+
+    const record = setupFailures.get(req.ip) || { count: 0, lockedUntil: 0 };
+
+    if (record.lockedUntil > Date.now()) {
+        const minutes = Math.ceil((record.lockedUntil - Date.now()) / 60000);
+        return res.status(429).json({
+            success: false,
+            error: `Too many wrong codes. Try again in ${minutes} minute(s).`
+        });
+    }
+
+    if (!setupCodeMatches(req.body?.code)) {
+        record.count += 1;
+
+        if (record.count >= SETUP_MAX_FAILED) {
+            record.count = 0;
+            record.lockedUntil = Date.now() + SETUP_LOCKOUT_MINUTES * 60000;
+        }
+
+        setupFailures.set(req.ip, record);
+
+        return res.status(401).json({
+            success: false,
+            error: "That setup code is not correct."
+        });
+    }
+
+    setupFailures.delete(req.ip);
+    pruneSetupTokens();
+
+    const rawToken = crypto.randomBytes(32).toString("hex");
+    setupTokens.set(
+        hashToken(rawToken),
+        Date.now() + SETUP_TOKEN_MINUTES * 60000
+    );
+
+    res.json({
+        success: true,
+        setupToken: rawToken,
+        expiresInMinutes: SETUP_TOKEN_MINUTES
+    });
+});
+
+// Lets the setup page check that its token is still valid.
+app.get("/api/setup/status", requireSetup, (_, res) => {
+    res.json({ success: true, message: "Setup session is active." });
+});
+// ==========================================
+// SCHOOL SETUP: DATABASE ROUTES
+// ==========================================
+
+function cleanDatabaseInput(body) {
+    const host = String(body?.host || "").trim();
+    const database = String(body?.database || "").trim();
+    const user = String(body?.user || "").trim();
+    const password = String(body?.password ?? "");
+    const port = Number(body?.port) || 3306;
+
+    if (!host || host.length > 255 || !/^[A-Za-z0-9._-]+$/.test(host)) {
+        throw new Error("Enter a valid database host.");
+    }
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        throw new Error("Enter a valid port (1-65535).");
+    }
+    if (!database || database.length > 64 || !/^[A-Za-z0-9_$-]+$/.test(database)) {
+        throw new Error("Enter a valid database name.");
+    }
+    if (!user || user.length > 80) {
+        throw new Error("Enter the database username.");
+    }
+    if (!password || password.length > 200) {
+        throw new Error("Enter the database password.");
+    }
+
+    return { host, port, database, user, password, ssl: body?.ssl === true };
+}
+
+function cleanAllowedAdminDomains(value) {
+    const domains = String(value || "")
+        .split(",")
+        .map(domain => domain.trim().toLowerCase().replace(/^@/, ""))
+        .filter(Boolean);
+
+    if (domains.length === 0) {
+        throw new Error("Enter at least one approved administrator email domain.");
+    }
+
+    const validDomain = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+
+    if (domains.some(domain => domain.length > 253 || !validDomain.test(domain))) {
+        throw new Error("Enter valid email domains, separated by commas. Example: school.edu, district.org");
+    }
+    const FREE = ["gmail.com","googlemail.com","yahoo.com","outlook.com","hotmail.com","live.com","msn.com","icloud.com","me.com","aol.com","proton.me","protonmail.com","gmx.com","mail.com"];
+    if (domains.some((d) => FREE.includes(d))) {
+        throw new Error("Enter your school's own email domain, not a public provider such as Gmail.");
+    }
+
+    return [...new Set(domains)];
+}
+
+function describeDbError(err) {
+    switch (err.code) {
+        case "ECONNREFUSED":
+        case "ENOTFOUND":
+        case "ETIMEDOUT":
+        case "EHOSTUNREACH":
+            return "Could not reach the database server. Check the host and port.";
+        case "ER_ACCESS_DENIED_ERROR":
+            return "The database username or password is not correct.";
+        case "ER_BAD_DB_ERROR":
+            return "That database does not exist. Create it first, then try again.";
+        default:
+            return "Could not connect to the database.";
+    }
+}
+
+function openSetupConnection(s) {
+    return mysql.createConnection({
+        host: s.host,
+        port: s.port,
+        user: s.user,
+        password: s.password,
+        database: s.database,
+        ssl: s.ssl ? {} : undefined,
+        connectTimeout: 10000,
+        multipleStatements: true,
+    });
+}
+
+// "empty"    = no tables at all
+// "existing" = already has AINT's Admin table
+// "other"    = has tables, but not AINT's
+async function inspectDatabase(conn) {
+    const [[{ total }]] = await conn.query(
+        `SELECT COUNT(*) AS total FROM information_schema.tables
+          WHERE table_schema = DATABASE()`
+    );
+    const [[{ admins }]] = await conn.query(
+        `SELECT COUNT(*) AS admins FROM information_schema.tables
+          WHERE table_schema = DATABASE() AND LOWER(table_name) = 'admin'`
+    );
+
+    if (Number(total) === 0) return "empty";
+    if (Number(admins) > 0) return "existing";
+    return "other";
+}
+
+const MIGRATIONS_TABLE_SQL = `CREATE TABLE IF NOT EXISTS schema_migrations (
+    name VARCHAR(255) NOT NULL PRIMARY KEY,
+    applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+)`;
+// The AI settings routes expect one row with id = 1.
+// INSERT IGNORE: does nothing if the row already exists.
+async function ensureSettingsRow(conn) {
+    await conn.query("INSERT IGNORE INTO School_Settings (id) VALUES (1)");
+}
+
+// Same logic as migrate.js.
+async function prepareSchoolDatabase(conn, state) {
+    const dir = path.join(__dirname, "migrations");
+    const files = fs.existsSync(dir)
+        ? fs.readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()
+        : [];
+    const record = (name) =>
+        conn.query("INSERT IGNORE INTO schema_migrations (name) VALUES (?)", [name]);
+
+    if (state === "empty") {
+        const schemaSql = fs
+            .readFileSync(path.join(__dirname, "schema.sql"), "utf8")
+            .split("\n")
+            .filter((line) =>
+                !/^\s*SET\s+@@(GLOBAL|SESSION)\./i.test(line) &&
+                !/^\s*SET\s+@MYSQLDUMP/i.test(line)
+            )
+            .join("\n");
+
+        if (/^\s*(USE\s|CREATE\s+DATABASE|DROP\s+DATABASE)/im.test(schemaSql)) {
+            throw new Error("schema.sql must not switch or create databases.");
+        }
+
+        await conn.query(schemaSql);
+        await conn.query(MIGRATIONS_TABLE_SQL);
+        for (const file of files) await record(file);
+        await ensureSettingsRow(conn);
+        return { created: true, migrationsApplied: 0 };
+    }
+
+    await conn.query(MIGRATIONS_TABLE_SQL);
+    const [rows] = await conn.query("SELECT name FROM schema_migrations");
+    const applied = new Set(rows.map((r) => r.name));
+    const pending = files.filter((f) => !applied.has(f));
+
+    for (const file of pending) {
+        try {
+            await conn.query(fs.readFileSync(path.join(dir, file), "utf8"));
+        } catch (err) {
+            throw new Error(`Migration ${file} failed: ${err.message}`);
+        }
+        await record(file);
+    }
+
+    await ensureSettingsRow(conn);
+    return { created: false, migrationsApplied: pending.length };
+}
+// Try a connection without saving anything.
+app.post(
+    "/api/setup/database/test",
+    rateLimit(20, 60 * 1000),
+    requireSetup,
+    async (req, res) => {
+        let settings;
+        try {
+            settings = cleanDatabaseInput(req.body);
+        } catch (err) {
+            return badRequest(res, err.message);
+        }
+
+        let conn;
+        try {
+            conn = await openSetupConnection(settings);
+            const state = await inspectDatabase(conn);
+
+            const messages = {
+                empty: "Connected. The database is empty and ready to be set up.",
+                existing: "Connected. An existing AINT database was found.",
+                other: "Connected, but this database already contains other tables. Use an empty database.",
+            };
+
+            res.json({ success: state !== "other", state, message: messages[state] });
+        } catch (err) {
+            res.status(400).json({ success: false, error: describeDbError(err) });
+        } finally {
+            if (conn) await conn.end().catch(() => {});
+        }
+    }
+);
+
+// Save the connection, build the tables, and switch to the new database.
+app.post(
+    "/api/setup/database",
+    rateLimit(10, 60 * 1000),
+    requireSetup,
+    async (req, res) => {
+        let settings;
+        let allowedAdminDomains;
+        try {
+            settings = cleanDatabaseInput(req.body);
+            allowedAdminDomains = cleanAllowedAdminDomains(req.body?.allowedAdminDomains);
+            getAISettingsEncryptionKey(); // needed to encrypt the saved file
+        } catch (err) {
+            return badRequest(res, err.message);
+        }
+
+        let conn;
+        try {
+            conn = await openSetupConnection(settings);
+        } catch (err) {
+            return res.status(400).json({ success: false, error: describeDbError(err) });
+        }
+
+        try {
+            const state = await inspectDatabase(conn);
+
+            if (state === "other") {
+                return res.status(409).json({
+                    success: false,
+                    error: "This database already contains other tables. Use an empty database.",
+                });
+            }
+
+            const result = await prepareSchoolDatabase(conn, state);
+
+            await conn.execute(
+                "UPDATE School_Settings SET allowed_admin_domains = ? WHERE id = 1",
+                [allowedAdminDomains.join(",")]
+            );
+
+            const config = readSchoolConfig() || {};
+            config.database = settings;
+            writeSchoolConfig(config);
+
+            const newPool = buildPool(getDatabaseSettings());
+            await newPool.query("SELECT 1");
+
+            const oldPool = pool;
+            pool = newPool;
+            setTimeout(() => oldPool.end().catch(() => {}), 30000);
+
+            console.log(`Database switched to ${settings.database} on ${settings.host}.`);
+
+            res.json({
+                success: true,
+                message: result.created
+                    ? "Database connected and set up."
+                    : `Database connected. ${result.migrationsApplied} update(s) applied.`,
+                ...result,
+            });
+        } catch (err) {
+            console.error("SETUP DATABASE ERROR:", err.message);
+            res.status(500).json({
+                success: false,
+                error: `Database setup failed: ${err.message}`,
+            });
+        } finally {
+            if (conn) await conn.end().catch(() => {});
+        }
+    }
+);
 
 // ---------------------------------------------------------------------------
 // Frontend pages. Files are listed one by one on purpose, so server.js,
@@ -263,12 +782,21 @@ app.get("/health", (_, res) => res.json({ success: true, message: "AINT server i
 app.get("/", (_, res) => res.sendFile(path.join(__dirname, "main.html")));
 app.get("/main.html", (_, res) => res.sendFile(path.join(__dirname, "main.html")));
 app.get("/admin.html", (_, res) => res.sendFile(path.join(__dirname, "admin.html")));
+app.get("/setup.html", (_, res) => res.sendFile(path.join(__dirname, "setup.html")));
 app.get("/ai-settings.html", (_, res) => {
     res.sendFile(path.join(__dirname, "ai-settings.html"));
 });
 
+app.get("/school-settings.html", (_, res) => {
+    res.sendFile(path.join(__dirname, "school-settings.html"));
+});
+
 app.get("/ai-settings.js", (_, res) => {
     res.sendFile(path.join(__dirname, "ai-settings.js"));
+});
+
+app.get("/school-settings.js", (_, res) => {
+    res.sendFile(path.join(__dirname, "school-settings.js"));
 });
 app.get("/extension-install.html", (_, res) => {
     res.sendFile(path.join(__dirname, "extension-install.html"));
@@ -302,6 +830,37 @@ app.post("/api/admin/request-code", rateLimit(5, 60 * 1000), async (req, res, ne
                 success: true,
                 status: "existing",
                 message: "This email is already registered. Enter your existing code.",
+            });
+        }
+
+        // Only allow new administrators from approved school email domains.
+        const [settingsRows] = await pool.execute(
+            `SELECT allowed_admin_domains
+               FROM School_Settings
+              WHERE id = 1
+              LIMIT 1`
+        );
+
+        const allowedDomains = String(
+            settingsRows[0]?.allowed_admin_domains || ""
+        )
+            .split(",")
+            .map(domain => domain.trim().toLowerCase().replace(/^@/, ""))
+            .filter(Boolean);
+
+        const emailDomain = email.split("@")[1];
+
+        if (allowedDomains.length === 0) {
+            return res.status(403).json({
+                success: false,
+                error: "Administrator registration has not been configured by this school."
+            });
+        }
+
+        if (!allowedDomains.includes(emailDomain)) {
+            return res.status(403).json({
+                success: false,
+                error: "This email domain is not approved for administrator registration."
             });
         }
 
@@ -423,6 +982,283 @@ app.post("/api/admin/logout", requireAdmin, async (req, res, next) => {
 app.get("/api/admin/me", requireAdmin, (req, res) => {
     res.json({ success: true, admin: req.admin });
 });
+
+
+app.get("/api/school-settings", requireAdmin, async (req, res, next) => {
+    try {
+        const [rows] = await pool.execute(
+            "SELECT allowed_admin_domains FROM School_Settings WHERE id = 1 LIMIT 1"
+        );
+        res.json({
+            success: true,
+            allowedAdminDomains: rows[0]?.allowed_admin_domains || ""
+        });
+    } catch (err) {
+        next(err);
+    }
+});
+
+app.post("/api/school-settings", requireAdmin, async (req, res, next) => {
+    try {
+        const domains = cleanAllowedAdminDomains(req.body?.allowedAdminDomains);
+        const [result] = await pool.execute(
+            "UPDATE School_Settings SET allowed_admin_domains = ? WHERE id = 1",
+            [domains.join(",")]
+        );
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({
+                success: false,
+                error: "School settings were not found."
+            });
+        }
+
+        res.json({
+            success: true,
+            allowedAdminDomains: domains.join(","),
+            message: "Approved administrator domains saved."
+        });
+    } catch (err) {
+        if (err.message.startsWith("Enter ")) {
+            return res.status(400).json({ success: false, error: err.message });
+        }
+        next(err);
+    }
+});
+
+
+// ==========================================
+// SCHOOL SMTP EMAIL SETTINGS
+// ==========================================
+
+function cleanEmailSettings(body) {
+    const senderName = String(body?.senderName || "").trim();
+    const senderAddress = String(body?.senderAddress || "").trim().toLowerCase();
+    const host = String(body?.host || "").trim();
+    const port = Number(body?.port);
+    const security = String(body?.security || "starttls").trim().toLowerCase();
+    const username = String(body?.username || "").trim();
+    const password = String(body?.password || "");
+
+    if (!senderName || senderName.length > 255) {
+        throw new Error("Enter a sender name (maximum 255 characters).");
+    }
+    if (!isValidEmail(senderAddress) || senderAddress.length > 255) {
+        throw new Error("Enter a valid sender email address.");
+    }
+    if (!host || host.length > 255) {
+        throw new Error("Enter a valid SMTP host.");
+    }
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        throw new Error("Enter a valid SMTP port between 1 and 65535.");
+    }
+    if (!["starttls", "tls", "none"].includes(security)) {
+        throw new Error("Choose STARTTLS, TLS, or no encryption.");
+    }
+    if (!username || username.length > 255) {
+        throw new Error("Enter your SMTP username.");
+    }
+
+    return {
+        senderName,
+        senderAddress,
+        host,
+        port,
+        security,
+        username,
+        password
+    };
+}
+
+function createSchoolSmtpTransport(settings, password) {
+    return nodemailer.createTransport({
+        host: settings.smtp_host || settings.host,
+        port: Number(settings.smtp_port || settings.port),
+        secure: settings.smtp_secure !== undefined
+            ? Boolean(settings.smtp_secure)
+            : settings.security === "tls",
+        requireTLS: settings.smtp_require_tls !== undefined
+            ? Boolean(settings.smtp_require_tls)
+            : settings.security === "starttls",
+        auth: {
+            user: settings.smtp_username || settings.username,
+            pass: password
+        }
+    });
+}
+
+app.get(
+    "/api/email-settings",
+    requireAdmin,
+    requireSetup,
+    async (req, res, next) => {
+        try {
+            const [rows] = await pool.execute(
+                `SELECT email_from_name, email_from_address,
+                        smtp_host, smtp_port, smtp_secure,
+                        smtp_require_tls, smtp_username,
+                        smtp_password_encrypted
+                 FROM School_Settings WHERE id = 1 LIMIT 1`
+            );
+
+            const row = rows[0];
+            if (!row) {
+                return res.status(404).json({
+                    success: false,
+                    error: "School settings were not found."
+                });
+            }
+
+            const security = row.smtp_secure
+                ? "tls"
+                : row.smtp_require_tls
+                    ? "starttls"
+                    : "none";
+
+            res.json({
+                success: true,
+                configured: Boolean(row.smtp_password_encrypted),
+                senderName: row.email_from_name || "",
+                senderAddress: row.email_from_address || "",
+                host: row.smtp_host || "",
+                port: row.smtp_port || 587,
+                security,
+                username: row.smtp_username || "",
+                hasPassword: Boolean(row.smtp_password_encrypted)
+            });
+        } catch (err) {
+            next(err);
+        }
+    }
+);
+
+app.post(
+    "/api/email-settings",
+    requireAdmin,
+    requireSetup,
+    async (req, res, next) => {
+        try {
+            const settings = cleanEmailSettings(req.body);
+
+            const [rows] = await pool.execute(
+                `SELECT smtp_password_encrypted
+                 FROM School_Settings WHERE id = 1 LIMIT 1`
+            );
+
+            if (!rows[0]) {
+                return res.status(404).json({
+                    success: false,
+                    error: "School settings were not found."
+                });
+            }
+
+            const existingPassword = rows[0].smtp_password_encrypted;
+            const encryptedPassword = settings.password
+                ? encryptAIKey(settings.password)
+                : existingPassword;
+
+            if (!encryptedPassword) {
+                return res.status(400).json({
+                    success: false,
+                    error: "Enter your SMTP password before saving."
+                });
+            }
+
+            const secure = settings.security === "tls" ? 1 : 0;
+            const requireTls = settings.security === "starttls" ? 1 : 0;
+
+            await pool.execute(
+                `UPDATE School_Settings SET
+                    email_from_name = ?,
+                    email_from_address = ?,
+                    smtp_host = ?,
+                    smtp_port = ?,
+                    smtp_secure = ?,
+                    smtp_require_tls = ?,
+                    smtp_username = ?,
+                    smtp_password_encrypted = ?
+                 WHERE id = 1`,
+                [
+                    settings.senderName,
+                    settings.senderAddress,
+                    settings.host,
+                    settings.port,
+                    secure,
+                    requireTls,
+                    settings.username,
+                    encryptedPassword
+                ]
+            );
+
+            res.json({
+                success: true,
+                message: "School email settings saved securely."
+            });
+        } catch (err) {
+            if (err.message.startsWith("Enter ")) {
+                return res.status(400).json({
+                    success: false,
+                    error: err.message
+                });
+            }
+            next(err);
+        }
+    }
+);
+
+app.post(
+    "/api/email-settings/test",
+    requireAdmin,
+    requireSetup,
+    rateLimit(5, 60 * 1000),
+    async (req, res, next) => {
+        try {
+            const settings = cleanEmailSettings(req.body);
+
+            let password = settings.password;
+
+            if (!password) {
+                const [rows] = await pool.execute(
+                    `SELECT smtp_password_encrypted
+                     FROM School_Settings WHERE id = 1 LIMIT 1`
+                );
+
+                if (!rows[0]?.smtp_password_encrypted) {
+                    return res.status(400).json({
+                        success: false,
+                        error: "Enter your SMTP password to test the connection."
+                    });
+                }
+
+                password = decryptAIKey(rows[0].smtp_password_encrypted);
+            }
+
+            const transporter = createSchoolSmtpTransport(settings, password);
+
+            await transporter.verify();
+
+            await transporter.sendMail({
+                from: {
+                    name: settings.senderName,
+                    address: settings.senderAddress
+                },
+                to: req.admin.admin_email,
+                subject: "AINT SMTP Connection Test",
+                text: "Your school's AINT email settings are working correctly."
+            });
+
+            res.json({
+                success: true,
+                message: `Test email sent to ${req.admin.admin_email}.`
+            });
+        } catch (err) {
+            res.status(400).json({
+                success: false,
+                error: `SMTP test failed: ${err.message}`
+            });
+        }
+    }
+);
 
 const CATEGORIES = ["objective", "semi", "qualitative"];
 const MAX_QUESTION_LENGTH = 1000;
@@ -2564,7 +3400,7 @@ setInterval(deleteOldRecordings, 60 * 60 * 1000);
 // ==========================================
 
 // ADMIN: Get the school's shared AI settings.
-app.get("/api/ai-settings", requireAdmin, async (req, res, next) => {
+app.get("/api/ai-settings", requireAdmin, requireSetup,  async (req, res, next) => {
     try {
         const [rows] = await pool.execute(
             `SELECT school_name, ai_provider, ai_api_key_encrypted,
@@ -2607,7 +3443,7 @@ app.get("/api/ai-settings", requireAdmin, async (req, res, next) => {
 
 
 // ADMIN: Save or update the school's shared AI settings.
-app.post("/api/ai-settings", requireAdmin, async (req, res, next) => {
+app.post("/api/ai-settings", requireAdmin, requireSetup, async (req, res, next) => {
     try {
         const allowedProviders = new Set([
             "gemini",
@@ -2739,7 +3575,7 @@ app.post("/api/ai-settings", requireAdmin, async (req, res, next) => {
 });
 
  // ADMIN: Test the school's AI provider connection.
- app.post("/api/ai-settings/test", requireAdmin, async (req, res) => {
+ app.post("/api/ai-settings/test", requireAdmin, requireSetup, async (req, res) => {
     try {
         const allowedProviders = new Set([
             "gemini",

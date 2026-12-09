@@ -274,9 +274,10 @@ async function verifyLoginCode() {
         // Return to AI Settings if login was requested from that page.
         const returnTo = sessionStorage.getItem("adminReturnTo");
         
-        if (returnTo === "ai-settings.html") {
+        if (returnTo === "ai-settings.html" ||
+            returnTo === "school-settings.html") {
             sessionStorage.removeItem("adminReturnTo");
-            window.location.replace("ai-settings.html");
+            window.location.replace(returnTo);
             return;
         }
         

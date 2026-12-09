@@ -2380,6 +2380,15 @@ function renderProctoringReport(events, container) {
         });
     }
 
+    const menuSchoolSettingsButton =
+        document.getElementById("menuSchoolSettingsButton");
+
+    if (menuSchoolSettingsButton) {
+        menuSchoolSettingsButton.addEventListener("click", () => {
+            window.location.href = "school-settings.html";
+        });
+    }
+
     // Optional functions for debugging from the browser console.
     window.AINTAdminTests = {
         renderGuidelines,

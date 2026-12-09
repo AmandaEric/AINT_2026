@@ -1,0 +1,2 @@
+ALTER TABLE School_Settings
+ADD COLUMN smtp_require_tls TINYINT(1) NOT NULL DEFAULT 1;

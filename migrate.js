@@ -31,12 +31,7 @@ const conn = await mysql.createConnection({
 });
 
 try {
-    await conn.query(
-        `CREATE TABLE IF NOT EXISTS schema_migrations (
-            name VARCHAR(255) NOT NULL PRIMARY KEY,
-            applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-        )`
-    );
+
 
     const migrationsDir = path.join(root, "migrations");
     const files = fs.existsSync(migrationsDir)
@@ -57,6 +52,14 @@ try {
         for (const file of files) await record(file);
         console.log(`Done. ${files.length} migration(s) marked as already applied.`);
     } else {
+        // Existing database: make sure migration tracking exists.
+        await conn.query(
+            `CREATE TABLE IF NOT EXISTS schema_migrations (
+                name VARCHAR(255) NOT NULL PRIMARY KEY,
+                applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )`
+        );
+
         const [rows] = await conn.query("SELECT name FROM schema_migrations");
         const applied = new Set(rows.map((r) => r.name));
         const pending = files.filter((f) => !applied.has(f));
