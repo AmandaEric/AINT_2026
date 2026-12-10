@@ -26,3 +26,5 @@ report.txt
 audio_cache/
 *.wav
 *.aiff
+# Editor and manual backups
+*.backup*
