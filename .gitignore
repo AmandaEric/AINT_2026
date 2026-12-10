@@ -28,3 +28,18 @@ audio_cache/
 *.aiff
 # Editor and manual backups
 *.backup*
+
+# Secrets and per-school configuration
+.env.*
+!.env.example
+
+# Database dumps contain real data (schema.sql and migrations/ are the only .sql files in git)
+*.sql
+!schema.sql
+!migrations/*.sql
+
+# Local scratch files
+output.txt
+report.txt
+*.before-*
+*.old
