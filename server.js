@@ -987,7 +987,7 @@ app.get("/api/admin/me", requireAdmin, (req, res) => {
 });
 
 
-app.get("/api/school-settings", requireAdmin, async (req, res, next) => {
+app.get("/api/school-settings", requireAdmin, requireSetup, async (req, res, next) => {
     try {
         const [rows] = await pool.execute(
             "SELECT allowed_admin_domains FROM School_Settings WHERE id = 1 LIMIT 1"
@@ -1001,7 +1001,7 @@ app.get("/api/school-settings", requireAdmin, async (req, res, next) => {
     }
 });
 
-app.post("/api/school-settings", requireAdmin, async (req, res, next) => {
+app.post("/api/school-settings", requireAdmin, requireSetup, async (req, res, next) => {
     try {
         const domains = cleanAllowedAdminDomains(req.body?.allowedAdminDomains);
         const [result] = await pool.execute(
