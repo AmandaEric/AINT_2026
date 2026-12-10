@@ -33,8 +33,13 @@ chrome.runtime.onMessage.addListener((message, sender) => {
 
         const payload = message.payload || {};
 
-        if (!payload.testCode || !payload.attemptId) {
-            console.error("AINT: Missing exam information.");
+        if (
+            !payload.testCode ||
+            !payload.attemptId ||
+            typeof payload.attemptToken !== "string" ||
+            !/^[a-f0-9]{64}$/i.test(payload.attemptToken)
+        ) {
+            console.error("AINT: Missing or invalid exam information.");
             return;
         }
 
@@ -42,6 +47,7 @@ chrome.runtime.onMessage.addListener((message, sender) => {
             backendUrl: payload.backendUrl || "",
             testCode: payload.testCode,
             attemptId: payload.attemptId,
+            attemptToken: payload.attemptToken,
 
             // Remember the window containing the AINT exam.
             examWindowId: sender.tab.windowId,
@@ -184,7 +190,8 @@ async function recordUnauthorized(exam, url, tabId) {
                     details: `Unauthorized website accessed: ${url}`,
                     url: url,
                     timestamp: new Date().toISOString(),
-                    attemptId: exam.attemptId
+                    attemptId: exam.attemptId,
+                    attemptToken: exam.attemptToken
                 })
             }
         );

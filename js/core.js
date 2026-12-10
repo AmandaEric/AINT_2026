@@ -221,6 +221,7 @@ const exam = {
 
     // Allowed attempts
     attemptId: null,
+    attemptToken: null,
     studentName: "",
     attemptNumber: null,
     maxAttempts: null,

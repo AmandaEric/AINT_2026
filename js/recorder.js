@@ -273,7 +273,10 @@ async function uploadClip(blob, meta, durationMs) {
         try {
             const response = await fetch(url, {
                 method: "POST",
-                headers: { "Content-Type": blob.type.split(";")[0] },
+                headers: {
+                    "Content-Type": blob.type.split(";")[0],
+                    "X-AINT-Attempt-Token": exam.attemptToken || ""
+                },
                 body: blob
             });
 

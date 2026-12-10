@@ -102,6 +102,43 @@
             color: #64716f;
         }
 
+
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #4db6ac;
+            border-radius: 8px;
+            font-size: 15px;
+            background: white;
+        }
+
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 22px;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .email-note {
+            background: #f5f3ed;
+            border-left: 4px solid #4db6ac;
+            padding: 12px 15px;
+            border-radius: 5px;
+            font-size: 14px;
+            color: #53615f;
+            margin-top: 12px;
+        }
+
+        .email-status {
+            margin-top: 15px;
+            color: #64716f;
+        }
+
         @media (max-width: 600px) {
             header h1 { font-size: 22px; }
             .section { padding: 22px 18px; }
@@ -150,6 +187,103 @@
                 Loading school settings...
             </p>
         </section>
+
+        <section class="section">
+            <h2>School Email Settings</h2>
+
+            <p class="description">
+                Configure the email account AINT will use to send
+                administrator notifications, login codes, and other
+                school emails.
+            </p>
+
+            <label for="senderName">Sender Name</label>
+            <input
+                type="text"
+                id="senderName"
+                maxlength="255"
+                placeholder="Example: Lincoln High School"
+                autocomplete="organization"
+            >
+
+            <label for="senderAddress">Sender Email Address</label>
+            <input
+                type="email"
+                id="senderAddress"
+                maxlength="255"
+                placeholder="noreply@school.edu"
+                autocomplete="email"
+            >
+
+            <label for="smtpHost">SMTP Host</label>
+            <input
+                type="text"
+                id="smtpHost"
+                maxlength="255"
+                placeholder="Example: smtp.school.edu"
+                autocomplete="off"
+            >
+
+            <label for="smtpPort">SMTP Port</label>
+            <input
+                type="number"
+                id="smtpPort"
+                min="1"
+                max="65535"
+                placeholder="587"
+            >
+
+            <label for="smtpSecurity">Connection Security</label>
+            <select id="smtpSecurity">
+                <option value="starttls">STARTTLS (usually port 587)</option>
+                <option value="tls">TLS / SSL (usually port 465)</option>
+                <option value="none">No encryption (not recommended)</option>
+            </select>
+
+            <label for="smtpUsername">SMTP Username</label>
+            <input
+                type="text"
+                id="smtpUsername"
+                maxlength="255"
+                placeholder="Usually your email address"
+                autocomplete="username"
+            >
+
+            <label for="smtpPassword">SMTP Password</label>
+            <input
+                type="password"
+                id="smtpPassword"
+                placeholder="Enter SMTP password or app password"
+                autocomplete="new-password"
+            >
+
+            <p id="smtpPasswordStatus" class="description">
+                Loading password status...
+            </p>
+
+            <div class="email-note">
+                Your SMTP password is encrypted before it is stored.
+                If a password is already saved, leave this field blank
+                to keep using it. Do not enter your regular email
+                password unless your email provider specifically
+                instructs you to.
+            </div>
+
+            <div class="button-group">
+                <button type="button" id="saveEmailSettings">
+                    Save Email Settings
+                </button>
+
+                <button type="button" id="testEmailSettings">
+                    Save and Test Email
+                </button>
+            </div>
+
+            <p id="emailSettingsStatus" class="email-status" role="status">
+                Loading email settings...
+            </p>
+        </section>
+
     </main>
 
     <script src="school-settings.js"></script>

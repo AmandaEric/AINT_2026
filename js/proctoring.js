@@ -45,7 +45,8 @@ async function sendProctoringEvent(event) {
                     type: event.type,
                     details: event.details,
                     timestamp: event.timestamp,
-                    attemptId: exam.attemptId
+                    attemptId: exam.attemptId,
+                    attemptToken: exam.attemptToken
                 })
             }
         );

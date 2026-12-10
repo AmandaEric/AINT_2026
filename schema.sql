@@ -95,10 +95,12 @@ CREATE TABLE `Exam_Attempts` (
   `attempt_id` bigint NOT NULL AUTO_INCREMENT,
   `test_code` varchar(10) NOT NULL,
   `student_name` varchar(255) NOT NULL,
+  `attempt_token_hash` char(64) DEFAULT NULL,
   `started_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `submitted_at` timestamp NULL DEFAULT NULL,
   `status` enum('IN_PROGRESS','SUBMITTED','ABANDONED') DEFAULT 'IN_PROGRESS',
   PRIMARY KEY (`attempt_id`),
+  UNIQUE KEY `uq_exam_attempt_token_hash` (`attempt_token_hash`),
   KEY `idx_attempt_test` (`test_code`),
   KEY `idx_attempt_student` (`student_name`),
   KEY `idx_attempts_lookup` (`test_code`,`student_name`)
@@ -169,6 +171,7 @@ CREATE TABLE `School_Settings` (
   `smtp_host` varchar(255) DEFAULT NULL,
   `smtp_port` int DEFAULT NULL,
   `smtp_secure` tinyint(1) NOT NULL DEFAULT '0',
+  `smtp_require_tls` tinyint(1) NOT NULL DEFAULT '0',
   `smtp_username` varchar(255) DEFAULT NULL,
   `smtp_password_encrypted` text,
   PRIMARY KEY (`id`)

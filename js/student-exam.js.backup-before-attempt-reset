@@ -1,0 +1,981 @@
+/*
+ * ============================================================
+ * student-exam.js - THE STUDENT'S EXAM FLOW
+ * Optional countdown timer, Start/Stop button, submitting the exam
+ * for grading, picking and asking questions, and the Evaluate
+ * button that gets AI follow-up questions.
+ *
+ * Requires avatar-speech.js to be loaded BEFORE this file
+ * (provides speakAsAvatar and stopAvatarSpeech).
+ * ============================================================
+ */
+function checkAintExtension() {
+    return new Promise((resolve) => {
+
+        let finished = false;
+
+        function finish(installed) {
+            if (finished) return;
+
+            finished = true;
+            window.removeEventListener("message", handleMessage);
+            clearTimeout(timeout);
+
+            resolve(installed);
+        }
+
+        function handleMessage(event) {
+
+            if (event.source !== window) return;
+            if (event.origin !== window.location.origin) return;
+
+            if (
+                event.data?.source === "AINT_EXTENSION" &&
+                event.data?.type === "AINT_EXTENSION_READY"
+            ) {
+                finish(true);
+            }
+        }
+
+        window.addEventListener("message", handleMessage);
+
+        const timeout = setTimeout(() => {
+            finish(false);
+        }, 1500);
+
+        window.postMessage(
+            {
+                source: "AINT_PAGE",
+                type: "AINT_EXTENSION_CHECK"
+            },
+            window.location.origin
+        );
+    });
+}
+
+
+// ==========================================
+// CHECK AINT EXTENSION WHEN PAGE LOADS
+// ==========================================
+async function updateExtensionStatus() {
+    const extensionStatus = document.getElementById("extensionStatus");
+
+    if (!extensionStatus) return;
+
+    extensionStatus.textContent = "Checking for AINT Exam Monitor...";
+    extensionStatus.style.color = "black";
+
+    // Try detecting the extension up to 4 times.
+    for (let attempt = 1; attempt <= 4; attempt++) {
+
+        const extensionInstalled = await checkAintExtension();
+
+        if (extensionInstalled) {
+            extensionStatus.textContent = "AINT Exam Monitor detected.";
+            extensionStatus.style.color = "green";
+            return;
+        }
+
+        // Wait before trying again.
+        if (attempt < 4) {
+            await new Promise(resolve => setTimeout(resolve, 700));
+        }
+    }
+
+    extensionStatus.textContent =
+        "AINT Exam Monitor not detected. Please install it before starting.";
+
+    extensionStatus.style.color = "red";
+}
+
+// Wait until the page has completely loaded.
+if (document.readyState === "complete") {
+    setTimeout(updateExtensionStatus, 1000);
+} else {
+    window.addEventListener("load", () => {
+        setTimeout(updateExtensionStatus, 1000);
+    }, { once: true });
+}
+
+
+// ==========================================
+// STUDENT: REPLAY QUESTION AUDIO
+// ==========================================
+
+const replayButton = document.getElementById("replayButton");
+
+let lastSpokenText = "";
+let followUpNeedsAnswer = false;
+let awaitingNext = false;
+const evaluateLabel = el.evaluateButton ? el.evaluateButton.textContent : "Evaluate";
+
+function setEvaluateLabel() {
+    if (el.evaluateButton) {
+        el.evaluateButton.textContent = awaitingNext ? "Next Question" : evaluateLabel;
+    }
+}
+// Send exam information to the AINT Chrome extension.
+function notifyAintExtension(action) {
+    const messageType = action === "START"
+        ? "AINT_PROCTORING_START"
+        : "AINT_PROCTORING_STOP";
+
+    window.postMessage(
+        {
+            source: "AINT_PAGE",
+            type: messageType,
+            payload: {
+                backendUrl: BACKEND_URL,
+                testCode: exam.testCode || "",
+                attemptId: exam.attemptId ?? null,
+                attemptToken: exam.attemptToken || "",
+                allowedTabs: exam.allowedTabs || []
+            }
+        },
+        window.location.origin
+    );
+}
+function leaveFullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+// ==========================================
+// STUDENT: READING MATERIAL PDF
+// ==========================================
+
+let readingMaterialUrl = null;
+
+async function loadReadingMaterial(testCode) {
+    const container = document.getElementById("reading-material-container");
+    const viewer = document.getElementById("reading-material-viewer");
+
+    if (!container || !viewer) {
+        console.warn("Reading material viewer elements were not found.");
+        return;
+    }
+
+    // Hide the viewer while checking for a document.
+    container.hidden = true;
+    viewer.removeAttribute("src");
+
+    // Clean up any previously loaded PDF.
+    if (readingMaterialUrl) {
+        URL.revokeObjectURL(readingMaterialUrl);
+        readingMaterialUrl = null;
+    }
+
+    try {
+        const response = await fetch(
+            `${BACKEND_URL}/api/tests/${encodeURIComponent(testCode)}/reading-material/view`
+        );
+
+        // A 404 means this test does not have a PDF.
+        if (response.status === 404) {
+            console.log("This test does not have reading material.");
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error(`PDF request failed: ${response.status}`);
+        }
+
+        const pdfBlob = await response.blob();
+
+        readingMaterialUrl = URL.createObjectURL(pdfBlob);
+
+        viewer.src = readingMaterialUrl;
+        container.hidden = false;
+
+        console.log("Reading material loaded successfully.");
+
+    } catch (error) {
+        console.error("READING MATERIAL ERROR:", error);
+        container.hidden = true;
+    }
+}
+
+function setReplayEnabled(enabled) {
+    if (replayButton) {
+        replayButton.disabled = !enabled;
+    }
+}
+
+function replayQuestion() {
+    if (!lastSpokenText || !state.testRunning) {
+        return;
+    }
+
+    if (typeof stopAvatarSpeech === "function") {
+        stopAvatarSpeech();
+    }
+
+    setTimeout(function () {
+        safeSpeak(lastSpokenText);
+    }, 100);
+}
+
+setReplayEnabled(false);
+
+// Helper event binding logic
+const bindEvent = (element, event, handler) => {
+    if (typeof on === "function") {
+        on(element, event, handler);
+    } else if (element) {
+        element.addEventListener(event, handler);
+    }
+};
+
+bindEvent(replayButton, "click", replayQuestion);
+
+// Clears the response box and keeps the word count in step with it.
+// (updateWordCount lives in student-voice.js, which loads after this file.)
+function clearResponseBox() {
+    if (!el.responseBox) return;
+
+    el.responseBox.value = "";
+
+    if (typeof updateWordCount === "function") {
+        updateWordCount();
+    }
+}
+
+// ==========================================
+// STUDENT: TIMER
+// ==========================================
+
+function updateTimerDisplay() {
+    if (!el.timer) return;
+
+    if (!exam.timerEnabled) {
+        el.timer.style.display = "none";
+        return;
+    }
+
+    el.timer.style.display = "";
+
+    const remaining = Math.max(0, exam.timeLimitSeconds - state.seconds);
+    const minutes = Math.floor(remaining / 60);
+    const seconds = remaining % 60;
+
+    el.timer.textContent = `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
+function setQuestionButtonsEnabled() {
+    // Next button was removed; the Evaluate button now handles advancing.
+}
+
+function startTimer() {
+    state.testRunning = true;
+
+    if (el.startButton) {
+        el.startButton.textContent = "Stop Test";
+    }
+
+    setQuestionButtonsEnabled(true);
+
+    if (el.responseBox) {
+        el.responseBox.disabled = false;
+    }
+
+    if (el.listenButton) {
+        el.listenButton.disabled = false;
+    }
+
+    state.timerInterval = setInterval(() => {
+        state.seconds++;
+        updateTimerDisplay();
+
+        if (exam.timerEnabled && state.seconds >= exam.timeLimitSeconds) {
+            finishExam(true);
+        }
+    }, 1000);
+}
+
+function stopTimer() {
+    state.testRunning = false;
+
+    if (el.startButton) {
+        el.startButton.textContent = "Start Test";
+    }
+
+    clearInterval(state.timerInterval);
+
+    setQuestionButtonsEnabled(false);
+
+    setReplayEnabled(false);
+    lastSpokenText = "";
+
+    showQuestionImage("");
+
+    if (state.isListening && state.recognition) {
+        state.recognition.stop();
+    }
+
+    if (el.listenButton) {
+        el.listenButton.disabled = true;
+    }
+
+    if (el.evaluateButton) {
+        el.evaluateButton.disabled = true;
+    }
+}
+
+// ==========================================
+// STUDENT: SAVING ANSWERS
+// ==========================================
+
+function saveUnsentAnswer() {
+    if (!exam.current || !el.responseBox) {
+        return;
+    }
+
+    // A follow-up answer must be saved by handleFollowUpAnswer().
+    // Never save it as though it were the original question's answer.
+    if (followUpNeedsAnswer) {
+        return;
+    }
+
+    const answer = el.responseBox.value.trim();
+
+    if (!answer || answer === exam.lastRecordedAnswer) {
+        return;
+    }
+
+    // Always associate this answer with the original exam question.
+    recordAnswer(exam.current.question, answer);
+    exam.lastRecordedAnswer = answer;
+}
+
+// ==========================================
+// STUDENT: START / STOP / SUBMIT THE EXAM
+// ==========================================
+function startSessionSaver() {}
+function clearExamSession() {}
+
+async function finishExam(timeUp = false) {
+    if (exam.submitted || exam.finishing) {
+        return;
+    }
+    if (followUpNeedsAnswer && !timeUp) {
+        alert("Please answer the follow-up question before submitting.");
+        return;
+    }
+
+    exam.finishing = true;
+
+    saveUnsentAnswer();
+    stopTimer();
+
+    if (typeof stopAvatarSpeech === "function") {
+        stopAvatarSpeech();
+    }
+
+    if (timeUp) {
+        alert("Time is up! Your exam will now be submitted.");
+    }
+
+    try {
+        // Stop recording and wait for all video uploads.
+        if (typeof finishRecordings === "function") {
+            await finishRecordings();
+        }
+    
+        // Turn off the camera and microphone.
+        if (typeof stopCamera === "function") {
+            stopCamera();
+        }
+    
+        await submitExam();
+    
+    } finally {
+        exam.finishing = false;
+    }
+
+}
+
+bindEvent(el.startButton, "click", async () => {
+    if (!state.testRunning) {
+
+        if (!el.studentName || !el.studentName.value.trim()) {
+            alert("Please enter your name first.");
+            return;
+        }
+
+        const code = (el.testCodeInput?.value || "").trim().toUpperCase();
+
+        if (!code) {
+            alert("Please enter your test code.");
+            return;
+        }
+        if (!isWindowMaximized()) {
+            alert("Please make your browser window full size, then click Start again.\n\nMac: double-click the top bar of the window. Windows: click the maximize button.");
+            return;
+        }
+        const extensionInstalled = await checkAintExtension();
+
+        const extensionStatus = document.getElementById("extensionStatus");
+
+        if (!extensionInstalled) {
+            if (extensionStatus) {
+                extensionStatus.textContent =
+                    "AINT Exam Monitor is not detected. Please install it before starting.";
+            }
+
+            alert(
+                "The AINT Exam Monitor extension is required. " +
+                "Please install it and refresh this page."
+            );
+
+            return;
+        }
+
+        if (extensionStatus) {
+            extensionStatus.textContent = "AINT extension detected.";
+        }
+
+        el.startButton.disabled = true;
+
+        try {
+            const studentName = el.studentName
+                ? el.studentName.value.trim()
+                : "";
+            
+            const response = await fetch(
+                `${BACKEND_URL}/api/tests/${encodeURIComponent(code)}/start`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        studentName
+                    })
+                }
+            );
+
+            if (response.status === 404) {
+                alert("That test code was not found. Check it and try again.");
+                return;
+            }
+            
+            const data = await response.json();
+            
+            if (response.status === 403) {
+                alert(
+                    data.error ||
+                    data.message ||
+                    "You have reached the maximum number of attempts for this test."
+                );
+                return;
+            }
+            
+            if (!response.ok) {
+                throw new Error(
+                    data.error || data.message || `Server responded with ${response.status}`
+                );
+            }
+
+            exam.testCode = code;
+
+            // Save the student and attempt information returned by the server.
+            exam.studentName = studentName;
+            exam.attemptId = Number(data.attemptId);
+            exam.attemptToken = data.attemptToken;
+            exam.attemptNumber = data.attemptNumber ?? null;
+            exam.maxAttempts = data.maxAttempts ?? null;
+            
+            if (!Number.isInteger(exam.attemptId) || exam.attemptId <= 0) {
+                throw new Error("The server did not create a valid exam attempt. Please try again.");
+            }
+
+            if (typeof exam.attemptToken !== "string" || !/^[a-f0-9]{64}$/i.test(exam.attemptToken)) {
+                throw new Error("The server did not provide a valid exam security token. Please try again.");
+            }
+
+            // Save the approved websites returned by the backend.
+            exam.allowedTabs = Array.isArray(data.allowedTabs)
+                ? data.allowedTabs
+                : [];
+
+
+            exam.testQuestions = data.questions;
+            exam.gradingGuidelines = data.grading_guidelines || "";
+            // Load the PDF associated with this test, if one exists.
+            await loadReadingMaterial(code);
+
+            const limitSeconds = Number(data.timeLimitMinutes) * 60;
+            exam.timerEnabled =
+                Boolean(data.timerEnabled) &&
+                Number.isFinite(limitSeconds) &&
+                limitSeconds > 0;
+            exam.timeLimitSeconds = exam.timerEnabled ? limitSeconds : 0;
+
+            if (el.studentName) el.studentName.style.display = "none";
+            if (el.testCodeInput) el.testCodeInput.style.display = "none";
+            // Hide exam setup instructions after the exam starts
+            const examSetupInstructions = document.getElementById("examSetupInstructions");
+
+            if (examSetupInstructions) {
+                examSetupInstructions.style.display = "none";
+            }
+            if (el.avatarContainer) el.avatarContainer.classList.add("avatar-container-large");
+
+        } catch (error) {
+            console.error("START ERROR:", error);
+            alert("Could not reach the server. Make sure the backend is running.");
+            return;
+        } finally {
+            el.startButton.disabled = false;
+        }
+
+        exam.log = [];
+        exam.current = null;
+        exam.submitted = false;
+        exam.finishing = false;
+        exam.lastRecordedAnswer = null;
+        followUpNeedsAnswer = false;
+        awaitingNext = false;
+        setEvaluateLabel();
+
+        state.seconds = 0;
+        state.selectedQuestions = [];
+        updateTimerDisplay();
+        startTimer();
+        startProctoring();
+        // Start camera and microphone for answer recordings.
+        if (typeof startCamera === "function") {
+            pauseProctoring(10000);
+            const cameraReady = await startCamera();
+
+            if (!cameraReady) {
+                console.error("Camera or microphone could not start.");
+                alert("Camera and microphone access are required for this exam.");
+            }
+        }
+                
+        // Start website monitoring only after the exam has successfully started.
+        notifyAintExtension("START");
+        document.body.classList.add("exam-active");
+        // Hide the extension notice once the exam starts.
+        const extensionNotice = document.getElementById("extensionNotice");
+
+        if (extensionNotice) {
+            extensionNotice.hidden = true;
+        }
+        startSessionSaver();
+        addAllQuestions();
+        askNextQuestion();
+
+        return;
+    }
+
+    if (!confirm("Finish the exam and submit it for grading?")) {
+        return;
+    }
+
+    await finishExam();
+});
+
+async function submitExam() {
+    if (exam.submitted) return;
+    if (!Number.isInteger(exam.attemptId) || exam.attemptId <= 0 ||
+        typeof exam.attemptToken !== "string" ||
+        !/^[a-f0-9]{64}$/i.test(exam.attemptToken)) {
+        alert("Your exam attempt could not be securely identified. Please contact your administrator.");
+        return;
+    }
+
+    if (exam.log.length === 0) {
+        if (el.evaluationBox) {
+            el.evaluationBox.innerHTML = "<p>No questions were answered, so nothing was submitted.</p>";
+        }
+        stopProctoring();
+        notifyAintExtension("STOP");
+        clearExamSession();
+        document.body.classList.remove("exam-active");
+        return;
+    }
+
+    if (el.evaluationBox) {
+        el.evaluationBox.innerHTML = "<p>Submitting your exam for grading...</p>";
+    }
+
+    try {
+        const response = await fetch(
+            `${BACKEND_URL}/api/tests/${encodeURIComponent(exam.testCode)}/submit`,
+            {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    studentName: exam.studentName,
+                    attemptId: exam.attemptId,
+                    attemptToken: exam.attemptToken,
+                    durationSeconds: state.seconds,
+                    log: exam.log
+                })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error(`Server responded with ${response.status}`);
+        }
+
+        exam.submitted = true;
+        stopProctoring();
+        notifyAintExtension("STOP");
+        window.aintFullscreenRequired = false;
+        leaveFullscreen();
+        clearExamSession();
+        document.body.classList.remove("exam-active");
+
+        if (el.questionText) {
+            el.questionText.textContent = "The exam is finished.";
+        }
+
+        if (el.evaluationBox) {
+            el.evaluationBox.innerHTML = `
+                <h4>Exam submitted</h4>
+                <p>Thank you. Your professor will share your results.</p>
+            `;
+        }
+
+    } catch (error) {
+        console.error("SUBMIT ERROR:", error);
+
+        if (el.evaluationBox) {
+            el.evaluationBox.innerHTML = `
+                <h4>Submission problem</h4>
+                <p>Your exam was not submitted. Keep this page open.</p>
+                <button type="button" onclick="submitExam()">Try again</button>
+            `;
+        }
+    }
+}
+
+window.submitExam = submitExam;
+
+// ==========================================
+// STUDENT: PICKING AND ASKING QUESTIONS
+// ==========================================
+
+function safeSpeak(text) {
+    lastSpokenText = text;
+    setReplayEnabled(true);
+
+    try {
+        if (typeof speakAsAvatar === "function") {
+            speakAsAvatar(text);
+        } else {
+            console.warn("speakAsAvatar is not loaded. Check js/avatar-speech.js");
+        }
+    } catch (error) {
+        console.error("Avatar speech failed:", error);
+    }
+}
+
+// Load every question from every category into one random pool.
+// Each question keeps its category, points and image.
+function addAllQuestions() {
+    const all = exam.testQuestions || {};
+
+    Object.keys(all).forEach(category => {
+        const lowerCat = category.toLowerCase();
+        const questionsList = all[category] || all[lowerCat] || [];
+
+        questionsList.forEach(q => {
+            const isObject = typeof q === "object" && q !== null;
+            const questionText = isObject ? (q.text || q.question_text || "") : q;
+
+            if (typeof questionText !== "string" || !questionText) return;
+
+            state.selectedQuestions.push({
+                id: isObject ? q.id : null,
+                category: lowerCat,
+                text: questionText,
+                points: isObject ? (Number(q.points) || 10) : 10,
+                image: isObject ? (q.image || "") : ""
+            });
+        });
+    });
+}
+
+function showQuestionImage(src) {
+    const questionImage = document.getElementById("question-image");
+    const imageContainer = document.querySelector(".question-image-container");
+
+    if (!questionImage || !imageContainer) return;
+
+    if (src && typeof src === "string" && src.trim() !== "") {
+        questionImage.src = src;
+        questionImage.hidden = false;
+        imageContainer.classList.add("show-image");
+    } else {
+        questionImage.removeAttribute("src");
+        questionImage.hidden = true;
+        imageContainer.classList.remove("show-image");
+    }
+}
+
+function askNextQuestion() {
+    if (followUpNeedsAnswer) return;
+    awaitingNext = false;
+    setEvaluateLabel();
+
+    const questionTextEl = el.questionText || document.getElementById("questionText");
+    if (!questionTextEl) return;
+
+    saveUnsentAnswer();
+
+    if (!state.selectedQuestions || state.selectedQuestions.length === 0) {
+        questionTextEl.textContent = (!exam.log || exam.log.length === 0)
+            ? "This test has no questions."
+            : "That was the last question. Click Stop Test to submit your exam.";
+        showQuestionImage("");
+        if (el.evaluateButton) el.evaluateButton.disabled = true;
+        return;
+    }
+
+    clearResponseBox();
+
+    const randomIndex = Math.floor(Math.random() * state.selectedQuestions.length);
+    const picked = state.selectedQuestions.splice(randomIndex, 1)[0];
+
+    // The image is NOT stored in the log. The log is sent to the server when
+    // the exam is submitted, and the image would be uploaded again for nothing.
+    exam.current = {
+        id: picked.id,
+        category: picked.category,
+        question: picked.text,
+        points: picked.points,
+        exchanges: []
+    };
+
+    exam.log.push(exam.current);
+    exam.lastRecordedAnswer = null;
+
+    questionTextEl.textContent = picked.text;
+    showQuestionImage(picked.image);
+    // Record the student's answer to this question.
+    if (typeof startAnswerRecording === "function") {
+        startAnswerRecording({
+            questionId: picked.id,
+            question: picked.text,
+            kind: "answer"
+        });
+    }
+
+    if (el.responseBox) el.responseBox.disabled = false;
+    if (el.listenButton) el.listenButton.disabled = false;
+    if (el.evaluateButton) el.evaluateButton.disabled = false;
+    if (el.evaluationBox) el.evaluationBox.innerHTML = "<p>Waiting for student response...</p>";
+
+    // Speak the question last, so a speech problem can't block the controls
+    // TEMPORARILY DISABLED: AI avatar speech
+    // safeSpeak(picked.text);
+}
+
+
+
+// ==========================================
+// STUDENT: AI EVALUATION (follow-up questions)
+// ==========================================
+
+function addEvaluationLine(tag, text, label) {
+    const node = document.createElement(tag);
+
+    if (label) {
+        const strong = document.createElement("strong");
+        strong.textContent = label;
+        node.appendChild(strong);
+        node.appendChild(document.createTextNode(" " + text));
+    } else {
+        node.textContent = text;
+    }
+
+    if (el.evaluationBox) {
+        el.evaluationBox.appendChild(node);
+    }
+}
+
+
+
+async function handleEvaluate() {
+    if (!exam.current || followUpNeedsAnswer) {
+        return;
+    }
+
+    const answer = el.responseBox ? el.responseBox.value.trim() : "";
+
+    if (!answer) {
+        alert("Please provide an answer before continuing.");
+        return;
+    }
+
+    const originalQuestion = exam.current.question;
+
+    // Finish recording the original answer.
+    if (typeof stopAnswerRecording === "function") {
+        await stopAnswerRecording();
+    }
+
+    // Save the original answer.
+    recordAnswer(originalQuestion, answer);
+    exam.lastRecordedAnswer = answer;
+
+    // Keep the evaluation hidden from the student.
+    if (el.evaluationBox) {
+        el.evaluationBox.innerHTML = "";
+    }
+
+    if (el.evaluateButton) {
+        el.evaluateButton.disabled = true;
+    }
+
+    try {
+        const response = await fetch(
+            `${BACKEND_URL}/api/generate-followup`,
+            {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    originalQuestion,
+                    studentResponse: answer,
+                    category: exam.current.category,
+                    points: exam.current.points,
+                    testCode: exam.testCode,
+                    attemptId: exam.attemptId,
+                    attemptToken: exam.attemptToken
+                })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error(`Server responded with ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        const hasFollowUp =
+            Boolean(data.needsFollowUp && data.followUpQuestion);
+
+        if (hasFollowUp) {
+            followUpNeedsAnswer = true;
+            setQuestionButtonsEnabled(false);
+
+            // Save the follow-up question.
+            exam.current.pendingFollowUp = data.followUpQuestion;
+
+            // Display ONLY the follow-up question.
+            if (el.questionText) {
+                el.questionText.textContent = data.followUpQuestion;
+            }
+
+            clearResponseBox();
+
+            if (el.responseBox) {
+                el.responseBox.disabled = false;
+            }
+
+            if (el.listenButton) {
+                el.listenButton.disabled = false;
+            }
+
+            if (el.evaluateButton) {
+                el.evaluateButton.disabled = false;
+            }
+
+            safeSpeak(data.followUpQuestion);
+
+            if (typeof startAnswerRecording === "function") {
+                startAnswerRecording({
+                    questionId: exam.current.id,
+                    question: data.followUpQuestion,
+                    kind: "followup"
+                });
+            }
+
+        } else {
+            followUpNeedsAnswer = false;
+            exam.current.pendingFollowUp = null;
+
+            // No follow-up is needed. Let the student continue.
+            awaitingNext = true;
+            setEvaluateLabel();
+        }
+
+    } catch (error) {
+        console.error("AI ERROR:", error);
+
+        alert(
+            "The AI could not evaluate your answer. Please try again."
+        );
+
+    } finally {
+        if (el.evaluateButton) {
+            el.evaluateButton.disabled = false;
+        }
+    }
+}
+
+
+async function handleFollowUpAnswer() {
+    if (!exam.current || !followUpNeedsAnswer) {
+        return;
+    }
+
+    const answer = el.responseBox
+        ? el.responseBox.value.trim()
+        : "";
+
+    if (!answer) {
+        alert("Please answer the follow-up question.");
+        return;
+    }
+
+    const followUpQuestion = exam.current.pendingFollowUp;
+
+    if (!followUpQuestion) {
+        console.error("Missing follow-up question.");
+        return;
+    }
+
+    if (typeof stopAnswerRecording === "function") {
+        await stopAnswerRecording();
+    }
+
+    // Save the answer with the follow-up question.
+    recordAnswer(followUpQuestion, answer);
+
+    exam.current.pendingFollowUp = null;
+    followUpNeedsAnswer = false;
+    exam.lastRecordedAnswer = null;
+
+    // Restore the original question.
+    if (el.questionText) {
+        el.questionText.textContent = exam.current.question;
+    }
+
+    clearResponseBox();
+
+    // Clear any previous messages.
+    if (el.evaluationBox) {
+        el.evaluationBox.innerHTML = "";
+    }
+
+    awaitingNext = true;
+    setEvaluateLabel();
+
+    if (el.evaluateButton) {
+        el.evaluateButton.disabled = false;
+    }
+}
+
+bindEvent(el.evaluateButton, "click", () => {
+    if (awaitingNext) {
+        askNextQuestion();
+    } else if (followUpNeedsAnswer) {
+        handleFollowUpAnswer();
+    } else {
+        handleEvaluate();
+    }
+});
+

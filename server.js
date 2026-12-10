@@ -965,8 +965,11 @@ async function verifyHandler(req, res, next) {
     }
 }
 
-app.post("/api/admin/verify", verifyHandler);
-app.post("/api/admin/verify-code", verifyHandler);
+// Share one rate limit across both administrator verification endpoints.
+const adminVerifyRateLimit = rateLimit(20, 60 * 1000);
+
+app.post("/api/admin/verify", adminVerifyRateLimit, verifyHandler);
+app.post("/api/admin/verify-code", adminVerifyRateLimit, verifyHandler);
 
 app.post("/api/admin/logout", requireAdmin, async (req, res, next) => {
     try {
@@ -1690,9 +1693,37 @@ app.get(
 // STUDENT: View the PDF in the browser.
 app.get(
     "/api/tests/:code/reading-material/view",
+    rateLimit(60, 60 * 1000),
     async (req, res, next) => {
         try {
             const code = String(req.params.code).toUpperCase();
+            const attemptId = Number(req.query.attemptId);
+            const attemptTokenHash = hashAttemptToken(
+                req.get("X-AINT-Attempt-Token")
+            );
+
+            if (
+                !Number.isInteger(attemptId) ||
+                attemptId <= 0 ||
+                !attemptTokenHash
+            ) {
+                return res.status(403).send("A valid exam attempt and security token are required.");
+            }
+
+            const [attempts] = await pool.execute(
+                `SELECT attempt_id
+                   FROM Exam_Attempts
+                  WHERE attempt_id = ?
+                    AND test_code = ?
+                    AND attempt_token_hash = ?
+                    AND status = 'IN_PROGRESS'
+                  LIMIT 1`,
+                [attemptId, code, attemptTokenHash]
+            );
+
+            if (!attempts.length) {
+                return res.status(403).send("This exam attempt is not active or the security token is invalid.");
+            }
 
             // Only return material for an existing test.
             const [tests] = await pool.execute(
@@ -2378,6 +2409,17 @@ app.get("/api/tests/:code/results", requireAdmin, async (req, res, next) => {
 
 // Test codes are short, so limit how fast they can be guessed
 
+// Validate a student's random exam-attempt token and return its SHA-256 hash.
+function hashAttemptToken(token) {
+    const value = String(token || "").trim();
+
+    if (!/^[a-f0-9]{64}$/i.test(value)) {
+        return null;
+    }
+
+    return crypto.createHash("sha256").update(value).digest("hex");
+}
+
 app.post("/api/tests/:code/start", rateLimit(200, 60 * 1000), async (req, res, next) => {
     const code = String(req.params.code || "").trim().toUpperCase();
     const studentName = cleanStudentName(req.body?.studentName);
@@ -2451,13 +2493,18 @@ app.post("/api/tests/:code/start", rateLimit(200, 60 * 1000), async (req, res, n
         }
 
         let attemptId = null;
+        const attemptToken = crypto.randomBytes(32).toString("hex");
+        const attemptTokenHash = crypto
+            .createHash("sha256")
+            .update(attemptToken)
+            .digest("hex");
 
         if (studentName) {
             const [attemptResult] = await conn.execute(
                 `INSERT INTO Exam_Attempts
-                    (test_code, student_name, started_at, status)
-                 VALUES (?, ?, UTC_TIMESTAMP(), 'IN_PROGRESS')`,
-                [code, studentName]
+                    (test_code, student_name, attempt_token_hash, started_at, status)
+                 VALUES (?, ?, ?, UTC_TIMESTAMP(), 'IN_PROGRESS')`,
+                [code, studentName, attemptTokenHash]
             );
             attemptId = attemptResult.insertId;
         }
@@ -2503,6 +2550,7 @@ app.post("/api/tests/:code/start", rateLimit(200, 60 * 1000), async (req, res, n
             grading_guidelines: test.grading_guidelines || "",
             hasReadingMaterial: Boolean(test.has_reading_material),
             attemptId,
+            attemptToken,
             attemptNumber: attemptId ? attemptsUsed + 1 : null,
             maxAttempts,
             allowedTabs
@@ -2733,15 +2781,43 @@ app.post("/api/generate-followup", rateLimit(30, 60 * 1000), async (req, res, ne
 
         if (!question || !answer.trim()) return badRequest(res, "A question and an answer are required.");
 
-        // The teacher's grading guidelines for this test (optional)
-        let guidelines = "";
-        if (req.body.testCode) {
-            const [tests] = await pool.execute(
-                `SELECT grading_guidelines FROM tests WHERE test_code = ?`,
-                [String(req.body.testCode).toUpperCase()]
-            );
-            guidelines = String(tests[0]?.grading_guidelines || "").trim();
+        // Verify that this request belongs to an active exam attempt.
+        const testCode = String(req.body.testCode || "").trim().toUpperCase();
+        const attemptId = Number(req.body.attemptId);
+        const attemptTokenHash = hashAttemptToken(req.body.attemptToken);
+
+        if (
+            !testCode ||
+            !Number.isInteger(attemptId) ||
+            attemptId <= 0 ||
+            !attemptTokenHash
+        ) {
+            return res.status(403).json({
+                success: false,
+                error: "A valid exam attempt and security token are required."
+            });
         }
+
+        const [attempts] = await pool.execute(
+            `SELECT t.grading_guidelines
+               FROM Exam_Attempts ea
+               JOIN tests t ON t.test_code = ea.test_code
+              WHERE ea.attempt_id = ?
+                AND ea.test_code = ?
+                AND ea.attempt_token_hash = ?
+                AND ea.status = 'IN_PROGRESS'
+              LIMIT 1`,
+            [attemptId, testCode, attemptTokenHash]
+        );
+
+        if (!attempts.length) {
+            return res.status(403).json({
+                success: false,
+                error: "This exam attempt is not active or the security token is invalid."
+            });
+        }
+
+        const guidelines = String(attempts[0].grading_guidelines || "").trim();
 
         const system =
             "You are the examiner in a spoken oral exam. A student just answered a question. " +
@@ -2797,20 +2873,30 @@ app.post("/api/tests/:code/submit", rateLimit(200, 60 * 1000), async (req, res, 
         if (!test) return res.status(404).json({ success: false, error: "Test not found." });
 
         const code = String(req.params.code).trim().toUpperCase();
-        const attemptId = Number(req.body.attemptId);        
+        const attemptId = Number(req.body.attemptId);
+        const attemptTokenHash = hashAttemptToken(req.body.attemptToken);
+
         if (!Number.isInteger(attemptId) || attemptId <= 0) {
             return badRequest(res, "A valid exam attempt ID is required.");
         }
-        
-        // Find the attempt using its ID, not the student's typed name.
+
+        if (!attemptTokenHash) {
+            return res.status(403).json({
+                success: false,
+                error: "A valid exam attempt token is required."
+            });
+        }
+
+        // Verify both the attempt ID and its secret token.
         const [attempts] = await pool.execute(
             `SELECT student_name, status
                FROM Exam_Attempts
               WHERE attempt_id = ?
-                AND test_code = ?`,
-            [attemptId, code]
+                AND test_code = ?
+                AND attempt_token_hash = ?`,
+            [attemptId, code, attemptTokenHash]
         );
-        
+
         if (!attempts.length) {
             return res.status(404).json({
                 success: false,
@@ -2953,11 +3039,13 @@ app.post("/api/tests/:code/submit", rateLimit(200, 60 * 1000), async (req, res, 
                     WHERE attempt_id = ?
                         AND test_code = ?
                         AND student_name = ?
+                        AND attempt_token_hash = ?
                         AND status = 'IN_PROGRESS'`,
                     [
                         attemptId,
                         String(req.params.code).toUpperCase(),
-                        studentName
+                        studentName,
+                        attemptTokenHash
                     ]
                 );
             }
@@ -3158,38 +3246,39 @@ app.post(
                 });
             }
 
-            // Website violations must belong to a real, active attempt.
-            // Other existing proctoring events may still be recorded
-            // without an attempt ID for compatibility.
-            let validAttemptId = null;
+            // Every proctoring event must belong to an active attempt
+            // and include that attempt's secret token.
+            const attemptTokenHash = hashAttemptToken(req.body.attemptToken);
 
             if (
-                Number.isInteger(attemptId) &&
-                attemptId > 0
+                !Number.isInteger(attemptId) ||
+                attemptId <= 0 ||
+                !attemptTokenHash
             ) {
-                const [attempts] = await pool.execute(
-                    `SELECT attempt_id
-                       FROM Exam_Attempts
-                      WHERE attempt_id = ?
-                        AND test_code = ?
-                        AND status = 'IN_PROGRESS'`,
-                    [attemptId, examCode]
-                );
-
-                if (!attempts.length) {
-                    return res.status(403).json({
-                        success: false,
-                        error: "This exam attempt is not active."
-                    });
-                }
-
-                validAttemptId = attemptId;
-            } else if (isWebsiteViolation) {
-                return badRequest(
-                    res,
-                    "A valid exam attempt ID is required."
-                );
+                return res.status(403).json({
+                    success: false,
+                    error: "A valid exam attempt ID and security token are required."
+                });
             }
+
+            const [attempts] = await pool.execute(
+                `SELECT attempt_id
+                   FROM Exam_Attempts
+                  WHERE attempt_id = ?
+                    AND test_code = ?
+                    AND attempt_token_hash = ?
+                    AND status = 'IN_PROGRESS'`,
+                [attemptId, examCode, attemptTokenHash]
+            );
+
+            if (!attempts.length) {
+                return res.status(403).json({
+                    success: false,
+                    error: "This exam attempt is not active or the security token is invalid."
+                });
+            }
+
+            const validAttemptId = attempts[0].attempt_id;
 
             // The server checks the saved rules itself.
             // It does not blindly trust the extension's violation report.
@@ -3262,14 +3351,24 @@ app.post(
         try {
             const code = String(req.params.code || "").trim().toUpperCase();
             const attemptId = Number(req.query.attemptId);
+            const attemptTokenHash = hashAttemptToken(
+                req.get("X-AINT-Attempt-Token")
+            );
             const kind = req.query.kind === "followup" ? "followup" : "answer";
             const questionId = Number(req.query.questionId);
             const questionText = String(req.query.question || "").slice(0, 1000);
             const durationMs = Math.max(0, Math.round(Number(req.query.durationMs) || 0));
             const mime = String(req.headers["content-type"] || "").split(";")[0];
 
-            if (!Number.isInteger(attemptId) || attemptId <= 0) {
-                return badRequest(res, "A valid attempt ID is required.");
+            if (
+                !Number.isInteger(attemptId) ||
+                attemptId <= 0 ||
+                !attemptTokenHash
+            ) {
+                return res.status(403).json({
+                    success: false,
+                    error: "A valid attempt ID and security token are required."
+                });
             }
             if (!["video/webm", "video/mp4"].includes(mime)) {
                 return badRequest(res, "Unsupported video type.");
@@ -3280,8 +3379,11 @@ app.post(
 
             const [attempts] = await pool.execute(
                 `SELECT attempt_id FROM Exam_Attempts
-                  WHERE attempt_id = ? AND test_code = ? AND status = 'IN_PROGRESS'`,
-                [attemptId, code]
+                  WHERE attempt_id = ?
+                    AND test_code = ?
+                    AND attempt_token_hash = ?
+                    AND status = 'IN_PROGRESS'`,
+                [attemptId, code, attemptTokenHash]
             );
             if (!attempts.length) {
                 return res.status(403).json({ success: false, error: "This exam attempt is not active." });

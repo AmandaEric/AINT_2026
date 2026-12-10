@@ -128,6 +128,7 @@ function notifyAintExtension(action) {
                 backendUrl: BACKEND_URL,
                 testCode: exam.testCode || "",
                 attemptId: exam.attemptId ?? null,
+                attemptToken: exam.attemptToken || "",
                 allowedTabs: exam.allowedTabs || []
             }
         },
@@ -164,7 +165,12 @@ async function loadReadingMaterial(testCode) {
 
     try {
         const response = await fetch(
-            `${BACKEND_URL}/api/tests/${encodeURIComponent(testCode)}/reading-material/view`
+            `${BACKEND_URL}/api/tests/${encodeURIComponent(testCode)}/reading-material/view?attemptId=${encodeURIComponent(exam.attemptId)}`,
+            {
+                headers: {
+                    "X-AINT-Attempt-Token": exam.attemptToken || ""
+                }
+            }
         );
 
         // A 404 means this test does not have a PDF.
@@ -433,6 +439,14 @@ bindEvent(el.startButton, "click", async () => {
 
         el.startButton.disabled = true;
 
+        // Clear any previous exam attempt before requesting a new one.
+        exam.attemptId = null;
+        exam.attemptToken = null;
+        exam.attemptNumber = null;
+        exam.maxAttempts = null;
+        exam.testCode = null;
+        exam.studentName = "";
+
         try {
             const studentName = el.studentName
                 ? el.studentName.value.trim()
@@ -478,11 +492,16 @@ bindEvent(el.startButton, "click", async () => {
             // Save the student and attempt information returned by the server.
             exam.studentName = studentName;
             exam.attemptId = Number(data.attemptId);
+            exam.attemptToken = data.attemptToken;
             exam.attemptNumber = data.attemptNumber ?? null;
             exam.maxAttempts = data.maxAttempts ?? null;
             
             if (!Number.isInteger(exam.attemptId) || exam.attemptId <= 0) {
                 throw new Error("The server did not create a valid exam attempt. Please try again.");
+            }
+
+            if (typeof exam.attemptToken !== "string" || !/^[a-f0-9]{64}$/i.test(exam.attemptToken)) {
+                throw new Error("The server did not provide a valid exam security token. Please try again.");
             }
 
             // Save the approved websites returned by the backend.
@@ -571,8 +590,10 @@ bindEvent(el.startButton, "click", async () => {
 
 async function submitExam() {
     if (exam.submitted) return;
-    if (!Number.isInteger(exam.attemptId) || exam.attemptId <= 0) {
-        alert("Your exam attempt could not be identified. Please contact your administrator.");
+    if (!Number.isInteger(exam.attemptId) || exam.attemptId <= 0 ||
+        typeof exam.attemptToken !== "string" ||
+        !/^[a-f0-9]{64}$/i.test(exam.attemptToken)) {
+        alert("Your exam attempt could not be securely identified. Please contact your administrator.");
         return;
     }
 
@@ -600,6 +621,7 @@ async function submitExam() {
                 body: JSON.stringify({
                     studentName: exam.studentName,
                     attemptId: exam.attemptId,
+                    attemptToken: exam.attemptToken,
                     durationSeconds: state.seconds,
                     log: exam.log
                 })
@@ -832,7 +854,9 @@ async function handleEvaluate() {
                     studentResponse: answer,
                     category: exam.current.category,
                     points: exam.current.points,
-                    testCode: exam.testCode
+                    testCode: exam.testCode,
+                    attemptId: exam.attemptId,
+                    attemptToken: exam.attemptToken
                 })
             }
         );

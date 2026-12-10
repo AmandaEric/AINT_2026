@@ -48,7 +48,11 @@ try {
 
     if (Number(n) === 0) {
         console.log("Empty database: creating tables from schema.sql");
-        await conn.query(fs.readFileSync(path.join(root, "schema.sql"), "utf8"));
+        const schemaSql = fs.readFileSync(path.join(root, "schema.sql"), "utf8")
+            .split(/\r?\n/)
+            .filter((line) => !/^\s*SET\s+@@(GLOBAL|SESSION)\./i.test(line) && !/^\s*SET\s+@MYSQLDUMP/i.test(line))
+            .join("\n");
+        await conn.query(schemaSql);
         for (const file of files) await record(file);
         console.log(`Done. ${files.length} migration(s) marked as already applied.`);
     } else {
@@ -83,6 +87,10 @@ try {
         }
 
         if (!process.exitCode && pending.length) console.log("All migrations applied.");
+    }
+
+    if (!process.exitCode) {
+        await conn.query("INSERT IGNORE INTO School_Settings (id) VALUES (1)");
     }
 } finally {
     await conn.end();
