@@ -1921,18 +1921,32 @@ function renderProctoringReport(events, container) {
                         ? new Date(submission.submittedAt)
                         : null;
 
-                    date.textContent =
-                        submittedDate && !Number.isNaN(submittedDate.getTime())
-                            ? `Submitted: ${submittedDate.toLocaleString()}`
-                            : "Submission date unavailable";
+                    const startedDate = submission.startedAt
+                        ? new Date(submission.startedAt)
+                        : null;
+
+                    if (submission.inProgress) {
+                        date.textContent =
+                            startedDate && !Number.isNaN(startedDate.getTime())
+                                ? `Started: ${startedDate.toLocaleString()} (not submitted)`
+                                : "Started, not submitted";
+                    } else {
+                        date.textContent =
+                            submittedDate && !Number.isNaN(submittedDate.getTime())
+                                ? `Submitted: ${submittedDate.toLocaleString()}`
+                                : "Submission date unavailable";
+                    }
 
                     date.className = "result-date";
         
                     const score = document.createElement("p");
         
-                    score.textContent = submission.gradingFailed
-                        ? "Grading failed; answers were saved."
-                        : `Score: ${submission.percent}%`;
+                    score.textContent = submission.inProgress
+                        ? "Not submitted. The exam is still running, or the student left or was disconnected. " +
+                          "Delete this attempt to let the student start again."
+                        : submission.gradingFailed
+                            ? "Grading failed; answers were saved."
+                            : `Score: ${submission.percent}%`;
         
                     const summary = document.createElement("p");
                     summary.textContent = submission.summary || "";

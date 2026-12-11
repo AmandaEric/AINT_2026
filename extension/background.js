@@ -15,9 +15,29 @@
 
 const activeExams = new Map();
 
+// The only websites allowed to start exam monitoring. The content script
+// runs on every site, so without this check any website could start
+// "monitoring" and receive the addresses of the student's other tabs.
+// Add a school's AINT address here when deploying to a new domain.
 const AINT_HOSTS = new Set([
     "aint2026-production.up.railway.app"
 ]);
+
+// Local development servers.
+const DEV_HOSTS = new Set(["localhost", "127.0.0.1"]);
+
+// Returns the AINT site's origin (e.g. https://aint.example.edu) for a
+// sender tab, or null if the tab is not on an approved AINT site.
+function aintOriginFor(tabUrl) {
+    try {
+        const url = new URL(tabUrl);
+        if (url.protocol === "https:" && AINT_HOSTS.has(url.hostname)) return url.origin;
+        if (DEV_HOSTS.has(url.hostname)) return url.origin;
+    } catch {
+        // fall through
+    }
+    return null;
+}
 
 /* ==========================================
    RECEIVE EXAM START AND STOP MESSAGES
@@ -28,6 +48,13 @@ chrome.runtime.onMessage.addListener((message, sender) => {
     const examTabId = sender.tab?.id;
 
     if (examTabId === undefined) return;
+
+    const aintOrigin = aintOriginFor(sender.tab.url);
+
+    if (!aintOrigin) {
+        console.warn("AINT: Ignored a monitoring request from a non-AINT website.");
+        return;
+    }
 
     if (message?.type === "AINT_PROCTORING_START") {
 
@@ -44,7 +71,9 @@ chrome.runtime.onMessage.addListener((message, sender) => {
         }
 
         activeExams.set(examTabId, {
-            backendUrl: payload.backendUrl || "",
+            // Always report to the AINT site itself, never to an address
+            // supplied in the message.
+            backendUrl: aintOrigin,
             testCode: payload.testCode,
             attemptId: payload.attemptId,
             attemptToken: payload.attemptToken,

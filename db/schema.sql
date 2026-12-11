@@ -162,6 +162,7 @@ CREATE TABLE `School_Settings` (
   `ai_api_key_encrypted` text,
   `ai_model` varchar(150) DEFAULT NULL,
   `ai_backup_provider` varchar(50) DEFAULT NULL,
+  `ai_backup_model` varchar(150) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `ai_backup_api_key_encrypted` text,

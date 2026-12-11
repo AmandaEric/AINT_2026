@@ -957,7 +957,7 @@ app.get("/api/admin/me", requireAdmin, (req, res) => {
 });
 
 
-app.get("/api/school-settings", requireAdmin, async (req, res, next) => {
+app.get("/api/school-settings", requireAdmin, requireSetup, async (req, res, next) => {
     try {
         const [rows] = await pool.execute(
             "SELECT allowed_admin_domains FROM School_Settings WHERE id = 1 LIMIT 1"
@@ -971,7 +971,7 @@ app.get("/api/school-settings", requireAdmin, async (req, res, next) => {
     }
 });
 
-app.post("/api/school-settings", requireAdmin, async (req, res, next) => {
+app.post("/api/school-settings", requireAdmin, requireSetup, async (req, res, next) => {
     try {
         const domains = cleanAllowedAdminDomains(req.body?.allowedAdminDomains);
         const [result] = await pool.execute(
@@ -1239,6 +1239,7 @@ const MAX_GUIDELINES_LENGTH = 5000;
 const DEFAULT_POINTS = 10;
 const MAX_POINTS = 100;
 const MAX_IMAGE_LENGTH = 1_500_000; // characters of base64 text (about 1.1 MB)
+const MAX_EXCHANGES_PER_QUESTION = 5; // the answer plus any follow-ups
 
 const badRequest = (res, message) =>
     res.status(400).json({ success: false, error: message });
@@ -1284,6 +1285,19 @@ function cleanMaxAttempts(value) {
 
     return attempts;
 }
+// Returns { enabled, minutes }. A disabled timer always has minutes = null.
+// Throws an Error with a message that is safe to show to the admin.
+function cleanTimer(enabledValue, minutesValue) {
+    const enabled = enabledValue === true || enabledValue === 1 || enabledValue === "true";
+    if (!enabled) return { enabled: false, minutes: null };
+
+    const minutes = Number(minutesValue);
+    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 600) {
+        throw new Error("Enter a time limit between 1 and 600 minutes.");
+    }
+    return { enabled: true, minutes };
+}
+
 // ==========================================
 // APPROVED WEBSITE HELPERS
 // ==========================================
@@ -1416,19 +1430,10 @@ function cleanStudentName(value) {
     return String(value || "").replace(/\s+/g, " ").trim().slice(0, 100);
 }
 
-// The points for every question in a test, keyed by the question text.
-// Used when grading, so the browser can never choose its own points.
-async function getPointsByQuestion(testId) {
-    const [rows] = await pool.execute(
-        `SELECT question_text, points FROM Questions WHERE Test_id = ?`,
-        [testId]
-    );
-    return new Map(rows.map((r) => [r.question_text, Number(r.points) || DEFAULT_POINTS]));
-}
-
 async function getOwnedTest(code, adminId) {
     const [rows] = await pool.execute(
-        `SELECT id, test_code, test_name, grading_guidelines, max_attempts
+        `SELECT id, test_code, test_name, grading_guidelines, max_attempts,
+                timer_enabled, time_limit_minutes
            FROM tests
           WHERE test_code = ? AND admin_id = ?`,
         [String(code).toUpperCase(), adminId]
@@ -1742,9 +1747,10 @@ app.post("/api/tests", requireAdmin, async (req, res, next) => {
             req.body.grading_guidelines || ""
         ).trim().slice(0, MAX_GUIDELINES_LENGTH);
 
-        let maxAttempts;
+        let maxAttempts, timer;
         try {
             maxAttempts = cleanMaxAttempts(req.body.max_attempts);
+            timer = cleanTimer(req.body.timer_enabled, req.body.time_limit_minutes);
         } catch (err) {
             return badRequest(res, err.message);
         }
@@ -1789,14 +1795,17 @@ app.post("/api/tests", requireAdmin, async (req, res, next) => {
                 try {
                     const [result] = await conn.execute(
                         `INSERT INTO tests
-                            (admin_id, test_code, test_name, grading_guidelines, max_attempts)
-                        VALUES (?, ?, ?, ?, ?)`,
+                            (admin_id, test_code, test_name, grading_guidelines, max_attempts,
+                         timer_enabled, time_limit_minutes)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)`,
                         [
                             req.admin.Admin_id,
                             code,
                             name || null,
                             gradingGuidelines || null,
-                            maxAttempts
+                            maxAttempts,
+                            timer.enabled ? 1 : 0,
+                            timer.minutes
                         ]
                     );
                     testId = result.insertId;
@@ -2097,6 +2106,8 @@ app.get("/api/tests/:code/edit", requireAdmin, async (req, res, next) => {
             name: test.test_name || "",
             gradingGuidelines: test.grading_guidelines || "",
             maxAttempts: test.max_attempts === null ? null : Number(test.max_attempts),
+            timerEnabled: Boolean(test.timer_enabled),
+            timeLimitMinutes: test.time_limit_minutes === null ? null : Number(test.time_limit_minutes),
             submitted: Number(count.n),
             questions: grouped,
         });
@@ -2281,6 +2292,17 @@ app.patch("/api/tests/:code", requireAdmin, async (req, res, next) => {
             values.push(maxAttempts);
         }
 
+        if (req.body.timer_enabled !== undefined) {
+            let timer;
+            try {
+                timer = cleanTimer(req.body.timer_enabled, req.body.time_limit_minutes);
+            } catch (err) {
+                return badRequest(res, err.message);
+            }
+            fields.push("timer_enabled = ?", "time_limit_minutes = ?");
+            values.push(timer.enabled ? 1 : 0, timer.minutes);
+        }
+
         if (fields.length === 0) return badRequest(res, "Nothing to update.");
 
         await pool.execute(
@@ -2337,6 +2359,35 @@ app.get("/api/tests/:code/results", requireAdmin, async (req, res, next) => {
                     : details.questions || [],
             };
         });
+
+        // Attempts that were started but never submitted (the student left,
+        // refreshed or lost their connection). They still count toward the
+        // attempt limit, so the teacher needs to see them to reset them.
+        const [openAttempts] = await pool.execute(
+            `SELECT ea.attempt_id, ea.student_name, ea.started_at
+               FROM Exam_Attempts ea
+               LEFT JOIN Test_Scores s ON s.attempt_id = ea.attempt_id
+              WHERE ea.test_code = ?
+                AND ea.status = 'IN_PROGRESS'
+                AND s.attempt_id IS NULL
+              ORDER BY ea.started_at DESC`,
+            [test.test_code]
+        );
+
+        for (const a of openAttempts) {
+            submissions.push({
+                studentName: a.student_name,
+                attemptId: Number(a.attempt_id),
+                inProgress: true,
+                startedAt: a.started_at,
+                percent: null,
+                gradingFailed: false,
+                summary: "",
+                submittedAt: null,
+                emailSent: false,
+                questions: [],
+            });
+        }
 
         const [proctoringEvents] = await pool.execute(
             `SELECT
@@ -2404,8 +2455,9 @@ app.post("/api/tests/:code/start", rateLimit(200, 60 * 1000), async (req, res, n
         const [tests] = await conn.execute(
             `SELECT
                 t.id,
-                t.grading_guidelines,
                 t.max_attempts,
+                t.timer_enabled,
+                t.time_limit_minutes,
                 EXISTS (
                     SELECT 1
                     FROM Test_Reading_Materials rm
@@ -2455,8 +2507,10 @@ app.post("/api/tests/:code/start", rateLimit(200, 60 * 1000), async (req, res, n
             return res.status(403).json({
                 success: false,
                 error: maxAttempts === 1
-                    ? "You have already taken this test. Only 1 attempt is allowed."
-                    : `You have used all ${maxAttempts} allowed attempts for this test.`,
+                    ? "You have already started this test, and only 1 attempt is allowed. " +
+                      "If your exam was interrupted, ask your teacher to reset your attempt."
+                    : `You have used all ${maxAttempts} allowed attempts for this test. ` +
+                      "If an exam was interrupted, ask your teacher to reset that attempt.",
                 attemptsUsed,
                 maxAttempts
             });
@@ -2517,7 +2571,8 @@ app.post("/api/tests/:code/start", rateLimit(200, 60 * 1000), async (req, res, n
         res.json({
             success: true,
             questions: grouped,
-            grading_guidelines: test.grading_guidelines || "",
+            timerEnabled: Boolean(test.timer_enabled) && Number(test.time_limit_minutes) > 0,
+            timeLimitMinutes: test.time_limit_minutes === null ? null : Number(test.time_limit_minutes),
             hasReadingMaterial: Boolean(test.has_reading_material),
             attemptId,
             attemptToken,
@@ -2535,12 +2590,10 @@ app.post("/api/tests/:code/start", rateLimit(200, 60 * 1000), async (req, res, n
 
 
 async function askAI(system, user) {
+    // SELECT * so this keeps working before the ai_backup_model
+    // migration has been run (the column is then simply missing).
     const [rows] = await pool.execute(
-        `SELECT ai_provider, ai_api_key_encrypted, ai_model,
-                ai_backup_provider, ai_backup_api_key_encrypted
-           FROM School_Settings
-          WHERE id = 1
-          LIMIT 1`
+        `SELECT * FROM School_Settings WHERE id = 1 LIMIT 1`
     );
 
     const settings = rows[0];
@@ -2559,6 +2612,7 @@ async function askAI(system, user) {
         apiKey: decryptAIKey(settings.ai_api_key_encrypted),
         model: settings.ai_model,
         backupProvider: settings.ai_backup_provider || null,
+        backupModel: settings.ai_backup_model || null,
         backupApiKey: settings.ai_backup_api_key_encrypted
             ? decryptAIKey(settings.ai_backup_api_key_encrypted)
             : null,
@@ -2883,29 +2937,96 @@ app.post("/api/tests/:code/submit", rateLimit(200, 60 * 1000), async (req, res, 
         
         const studentName = attempts[0].student_name;
 
-        const rawLog = Array.isArray(req.body.log) ? req.body.log.slice(0, 100) : [];
+        const rawLog = Array.isArray(req.body.log) ? req.body.log.slice(0, 200) : [];
         if (rawLog.length === 0) return badRequest(res, "Nothing to submit.");
 
-        // Points come from the database, never from the browser.
-        const pointsByQuestion = await getPointsByQuestion(test.id);
+        // The questions, their text and their points come from the database,
+        // never from the browser. The browser only supplies the student's
+        // answers, matched to each question by its ID. Questions the student
+        // never answered are kept and score zero, so leaving early or editing
+        // the submission cannot raise the score.
+        const [testQuestions] = await pool.execute(
+            `SELECT Question_id, category, question_text, points
+               FROM Questions
+              WHERE Test_id = ?
+              ORDER BY Question_id`,
+            [test.id]
+        );
 
-        const log = rawLog.map((entry) => {
-            const question = String(entry.question || "").slice(0, 1000);
+        if (testQuestions.length === 0) {
+            return badRequest(res, "This test has no questions.");
+        }
+
+        const answersById = new Map();
+        for (const entry of rawLog) {
+            const id = Number(entry?.id);
+            if (!Number.isInteger(id) || answersById.has(id)) continue;
+
+            const exchanges = (Array.isArray(entry.exchanges) ? entry.exchanges : [])
+                .slice(0, MAX_EXCHANGES_PER_QUESTION)
+                .map((e) => ({
+                    question: String(e?.question || "").slice(0, 1000),
+                    answer: String(e?.answer || "").trim().slice(0, 5000),
+                }))
+                .filter((e) => e.answer);
+
+            answersById.set(id, exchanges);
+        }
+
+        const log = testQuestions.map((q) => {
+            const exchanges = answersById.get(q.Question_id) || [];
+
+            // The first exchange is always the real question text.
+            if (exchanges.length) exchanges[0].question = q.question_text;
 
             return {
-                category: CATEGORIES.includes(entry.category) ? entry.category : "qualitative",
-                question,
-                maxPoints: pointsByQuestion.get(question) ?? DEFAULT_POINTS,
-                exchanges: (Array.isArray(entry.exchanges) ? entry.exchanges : []).slice(0, 10).map((e) => ({
-                    question: String(e.question || "").slice(0, 1000),
-                    answer: String(e.answer || "").slice(0, 5000),
-                })),
+                id: q.Question_id,
+                category: q.category,
+                question: q.question_text,
+                maxPoints: Number(q.points) || DEFAULT_POINTS,
+                exchanges,
             };
         });
 
+        const answered = log.filter((q) => q.exchanges.length > 0);
+        if (answered.length === 0) return badRequest(res, "Nothing to submit.");
+
+        // Claim the attempt before the (slow, paid) AI call, so a double
+        // click or a retry cannot grade the same attempt twice.
+        const [claim] = await pool.execute(
+            `UPDATE Exam_Attempts
+                SET submitted_at = UTC_TIMESTAMP(),
+                    status = 'SUBMITTED'
+              WHERE attempt_id = ?
+                AND test_code = ?
+                AND attempt_token_hash = ?
+                AND status = 'IN_PROGRESS'`,
+            [attemptId, code, attemptTokenHash]
+        );
+
+        if (claim.affectedRows === 0) {
+            return res.status(409).json({
+                success: false,
+                error: "This exam attempt has already been submitted."
+            });
+        }
+
+        // If saving fails after this point, put the attempt back so the
+        // student can press "Try again".
+        const releaseAttempt = () =>
+            pool.execute(
+                `UPDATE Exam_Attempts
+                    SET submitted_at = NULL, status = 'IN_PROGRESS'
+                  WHERE attempt_id = ? AND status = 'SUBMITTED'`,
+                [attemptId]
+            ).catch((err) => console.error("ATTEMPT RELEASE ERROR:", err.message));
+
         const durationSeconds = Math.max(0, Math.round(Number(req.body.durationSeconds) || 0));
 
-        let details = log;
+        // Unanswered questions score zero without asking the AI.
+        let details = log.map((q) =>
+            q.exchanges.length ? { ...q } : { ...q, score: 0, feedback: "Not answered." }
+        );
         let percent = null;
         let summary = null;
         let gradingFailed = 1;
@@ -2925,28 +3046,36 @@ app.post("/api/tests/:code/submit", rateLimit(200, 60 * 1000), async (req, res, 
                     : "No additional teacher grading guidelines were provided.\n\n") +
                 "Reply with ONLY a JSON object, no other text: " +
                 '{"questions": [{"score": whole number from 0 up to that question\'s point value, "feedback": "1-2 sentences"}, ...], "summary": "2-3 sentence overall summary"}. ' +
-                `The "questions" array must have exactly ${log.length} items, in the same order as the questions given.`;
+                `The "questions" array must have exactly ${answered.length} items, in the same order as the questions given.`;
 
-            const exam = log
+            const exam = answered
                 .map((q, i) => {
-                    const answers = q.exchanges.length
-                        ? q.exchanges.map((e) => `Asked: ${e.question}\nStudent: ${e.answer}`).join("\n")
-                        : "(no answer given)";
+                    const answers = q.exchanges
+                        .map((e) => `Asked: ${e.question}\nStudent: ${e.answer}`)
+                        .join("\n");
                     return `Question ${i + 1} (${q.category}, worth ${q.maxPoints} points): ${q.question}\n${answers}`;
                 })
                 .join("\n\n");
 
             const graded = parseAiJson(await askAI(system, `<student_exam>\n${exam}\n</student_exam>`));
 
-            if (!Array.isArray(graded.questions) || graded.questions.length !== log.length) {
+            if (!Array.isArray(graded.questions) || graded.questions.length !== answered.length) {
                 throw new Error("AI returned the wrong number of grades");
             }
 
-            details = log.map((q, i) => ({
-                ...q,
-                score: Math.max(0, Math.min(q.maxPoints, Math.round(Number(graded.questions[i].score) || 0))),
-                feedback: String(graded.questions[i].feedback || ""),
-            }));
+            const gradeById = new Map(
+                answered.map((q, i) => [q.id, graded.questions[i]])
+            );
+
+            details = details.map((q) => {
+                const grade = gradeById.get(q.id);
+                if (!grade) return q;
+                return {
+                    ...q,
+                    score: Math.max(0, Math.min(q.maxPoints, Math.round(Number(grade.score) || 0))),
+                    feedback: String(grade.feedback || ""),
+                };
+            });
 
             const earned = details.reduce((sum, q) => sum + q.score, 0);
             const possible = details.reduce((sum, q) => sum + q.maxPoints, 0);
@@ -2958,15 +3087,14 @@ app.post("/api/tests/:code/submit", rateLimit(200, 60 * 1000), async (req, res, 
             console.error("GRADING ERROR:", err.message);
         }
 
-        // Save the student.
-        const [student] = await pool.execute(
-            `INSERT INTO Students (student_name) VALUES (?)`,
-            [studentName]
-        );
-        
         let score;
-        
+
         try {
+            const [student] = await pool.execute(
+                `INSERT INTO Students (student_name) VALUES (?)`,
+                [studentName]
+            );
+
             const [inserted] = await pool.execute(
                 `INSERT INTO Test_Scores
                     (Test_id, Students_id, attempt_id, score_percent,
@@ -2983,9 +3111,8 @@ app.post("/api/tests/:code/submit", rateLimit(200, 60 * 1000), async (req, res, 
                     JSON.stringify(details)
                 ]
             );
-        
+
             score = inserted;
-        
         } catch (err) {
             if (err.code === "ER_DUP_ENTRY") {
                 return res.status(409).json({
@@ -2993,34 +3120,9 @@ app.post("/api/tests/:code/submit", rateLimit(200, 60 * 1000), async (req, res, 
                     error: "This exam attempt already has a score."
                 });
             }
-        
-            throw err;
-        }
 
-        // Mark this specific attempt as submitted. A logging problem must not
-        // prevent the student's answers and score from being saved.
-        // Mark this specific attempt as submitted.
-        try {
-            if (attemptId !== null) {
-                await pool.execute(
-                    `UPDATE Exam_Attempts
-                        SET submitted_at = UTC_TIMESTAMP(),
-                            status = 'SUBMITTED'
-                    WHERE attempt_id = ?
-                        AND test_code = ?
-                        AND student_name = ?
-                        AND attempt_token_hash = ?
-                        AND status = 'IN_PROGRESS'`,
-                    [
-                        attemptId,
-                        String(req.params.code).toUpperCase(),
-                        studentName,
-                        attemptTokenHash
-                    ]
-                );
-            }
-        } catch (err) {
-            console.error("ATTEMPT UPDATE ERROR:", err.message);
+            await releaseAttempt();
+            throw err;
         }
 
         try {
@@ -3475,12 +3577,7 @@ setInterval(deleteOldRecordings, 60 * 60 * 1000);
 app.get("/api/ai-settings", requireAdmin, requireSetup,  async (req, res, next) => {
     try {
         const [rows] = await pool.execute(
-            `SELECT school_name, ai_provider, ai_api_key_encrypted,
-                    ai_model, ai_backup_provider,
-                    ai_backup_api_key_encrypted
-               FROM School_Settings
-              WHERE id = 1
-              LIMIT 1`
+            `SELECT * FROM School_Settings WHERE id = 1 LIMIT 1`
         );
 
         const settings = rows[0];
@@ -3503,6 +3600,7 @@ app.get("/api/ai-settings", requireAdmin, requireSetup,  async (req, res, next) 
             provider: settings.ai_provider,
             model: settings.ai_model,
             backupProvider: settings.ai_backup_provider,
+            backupModel: settings.ai_backup_model || "",
             hasApiKey: Boolean(settings.ai_api_key_encrypted),
             hasBackupApiKey: Boolean(
                 settings.ai_backup_api_key_encrypted
@@ -3530,10 +3628,21 @@ app.post("/api/ai-settings", requireAdmin, requireSetup, async (req, res, next) 
             req.body.backupProvider || ""
         ).trim() || null;
 
+        const backupModel = backupProvider
+            ? String(req.body.backupModel || "").trim()
+            : "";
         const apiKey = String(req.body.apiKey || "").trim();
         const backupApiKey = String(
             req.body.backupApiKey || ""
         ).trim();
+
+        if (backupProvider && !backupModel) {
+            return badRequest(res, "Enter a model for the backup provider.");
+        }
+
+        if (backupModel.length > 150) {
+            return badRequest(res, "One or more settings are too long.");
+        }
 
         if (!provider || !model) {
             return badRequest(res, "Provider and model are required.");
@@ -3620,22 +3729,35 @@ app.post("/api/ai-settings", requireAdmin, requireSetup, async (req, res, next) 
             }
         }
 
-        await pool.execute(
-            `UPDATE School_Settings
-                SET ai_provider = ?,
-                    ai_api_key_encrypted = ?,
-                    ai_model = ?,
-                    ai_backup_provider = ?,
-                    ai_backup_api_key_encrypted = ?
-              WHERE id = 1`,
-            [
-                provider,
-                encryptedKey,
-                model,
-                backupProvider,
-                encryptedBackupKey
-            ]
-        );
+        try {
+            await pool.execute(
+                `UPDATE School_Settings
+                    SET ai_provider = ?,
+                        ai_api_key_encrypted = ?,
+                        ai_model = ?,
+                        ai_backup_provider = ?,
+                        ai_backup_model = ?,
+                        ai_backup_api_key_encrypted = ?
+                  WHERE id = 1`,
+                [
+                    provider,
+                    encryptedKey,
+                    model,
+                    backupProvider,
+                    backupModel || null,
+                    encryptedBackupKey
+                ]
+            );
+        } catch (err) {
+            if (err.code === "ER_BAD_FIELD_ERROR") {
+                return res.status(500).json({
+                    success: false,
+                    error: "The database needs an update before these settings can be saved. " +
+                        "Run \"npm run migrate\" on the server, then try again."
+                });
+            }
+            throw err;
+        }
 
         res.json({
             success: true,
@@ -3662,6 +3784,7 @@ app.post("/api/ai-settings", requireAdmin, requireSetup, async (req, res, next) 
             req.body.backupProvider || ""
         ).trim() || null;
 
+        const backupModel = String(req.body.backupModel || "").trim();
         let apiKey = String(req.body.apiKey || "").trim();
         let backupApiKey = String(
             req.body.backupApiKey || ""
@@ -3720,6 +3843,10 @@ app.post("/api/ai-settings", requireAdmin, requireSetup, async (req, res, next) 
 
         // Test the backup provider too, if one was selected.
         if (backupProvider) {
+            if (!backupModel) {
+                return badRequest(res, "Enter a model for the backup provider.");
+            }
+
             if (!backupApiKey) {
                 return badRequest(
                     res,
@@ -3731,7 +3858,7 @@ app.post("/api/ai-settings", requireAdmin, requireSetup, async (req, res, next) 
                 {
                     provider: backupProvider,
                     apiKey: backupApiKey,
-                    model
+                    model: backupModel
                 },
                 testPrompt
             );

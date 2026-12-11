@@ -159,13 +159,14 @@ export async function generateWithFailover(prompt, settings) {
         },
     ];
 
-    if (settings.backupProvider && settings.backupApiKey) {
+    // The backup needs its own model: model names differ between providers.
+    if (settings.backupProvider && settings.backupApiKey && settings.backupModel) {
         providers.push({
             provider: settings.backupProvider,
             apiKey: settings.backupApiKey,
-            model: settings.backupModel || settings.model,
+            model: settings.backupModel,
         });
-    }6
+    }
 
     const errors = [];
 
