@@ -411,6 +411,14 @@ bindEvent(el.startButton, "click", async () => {
             alert("Please enter your test code.");
             return;
         }
+        const consent = document.getElementById("cameraConsent");
+
+        if (consent && !consent.checked) {
+            alert("Please tick the box to agree to being recorded before you start the test.");
+            consent.focus();
+            return;
+        }
+
         if (!isWindowMaximized()) {
             alert("Please make your browser window full size, then click Start again.\n\nMac: double-click the top bar of the window. Windows: click the maximize button.");
             return;
@@ -511,7 +519,6 @@ bindEvent(el.startButton, "click", async () => {
 
 
             exam.testQuestions = data.questions;
-            exam.gradingGuidelines = data.grading_guidelines || "";
             // Load the PDF associated with this test, if one exists.
             await loadReadingMaterial(code);
 
@@ -534,7 +541,11 @@ bindEvent(el.startButton, "click", async () => {
 
         } catch (error) {
             console.error("START ERROR:", error);
-            alert("Could not reach the server. Make sure the backend is running.");
+            alert(
+                error instanceof TypeError || error instanceof SyntaxError
+                    ? "Could not reach the exam server. Check your internet connection and try again."
+                    : error.message
+            );
             return;
         } finally {
             el.startButton.disabled = false;
@@ -628,7 +639,9 @@ async function submitExam() {
             }
         );
 
-        if (!response.ok) {
+        // 409 means the server already saved this attempt (for example the
+        // first try succeeded but the reply was lost), so it counts as done.
+        if (!response.ok && response.status !== 409) {
             throw new Error(`Server responded with ${response.status}`);
         }
 
@@ -665,6 +678,14 @@ async function submitExam() {
 }
 
 window.submitExam = submitExam;
+
+// Leaving or refreshing mid-exam uses up the attempt, so ask first.
+window.addEventListener("beforeunload", (event) => {
+    if (state.testRunning && !exam.submitted) {
+        event.preventDefault();
+        event.returnValue = "";
+    }
+});
 
 // ==========================================
 // STUDENT: PICKING AND ASKING QUESTIONS

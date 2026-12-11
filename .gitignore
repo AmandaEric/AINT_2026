@@ -26,20 +26,15 @@ report.txt
 audio_cache/
 *.wav
 *.aiff
-# Editor and manual backups
-*.backup*
+# Operating-system and editor clutter
+.DS_Store
+__MACOSX/
 
-# Secrets and per-school configuration
-.env.*
-!.env.example
+# Old copies of files. Git already keeps history, so these are never needed.
+*.backup
+*.backup-*
+*.bak
 
-# Database dumps contain real data (schema.sql and migrations/ are the only .sql files in git)
-*.sql
-!schema.sql
-!migrations/*.sql
-
-# Local scratch files
-output.txt
-report.txt
-*.before-*
-*.old
+# Zipped builds. The only zip that belongs in git is the student download.
+*.zip
+!public/downloads/aint-extension.zip

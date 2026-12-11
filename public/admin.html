@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AINT - Admin</title>
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="admin.css">
+    <link rel="icon" type="image/png" href="aintIcon.png">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap');
+    </style>
+</head>
+
+<body>
+    <header>
+        <a href="main.html" class="page-button">Student</a>
+        <h1>Artificial Intelligent Testing Center</h1>
+        <a href="admin.html" class="page-button">Admin</a>
+    </header>
+
+
+    <!-- SCREEN 1: LOGIN -->
+    <div id="adminLogin">
+        <h2>Admin Login</h2>
+        
+        <div id="loginStepEmail">
+            <input id="loginEmail" type="email" placeholder="Your email">
+            <button id="sendCodeButton" type="button">Continue</button>
+        </div>
+
+        <div id="loginStepCode" hidden>
+            <p>Enter your login code for <strong id="loginSentTo"></strong></p>
+            <input id="loginCode" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="ABCD2345">
+            <button id="verifyCodeButton" type="button">Log in</button>
+            <button id="backToEmailButton" type="button">Use a different email</button>
+        </div>
+
+        <p id="loginMessage"></p>
+    </div>
+
+    <!-- AFTER LOGIN -->
+    <div id="adminPanel" hidden>
+
+        <div class="admin-account-bar">
+            Signed in as <strong id="adminEmailLabel"></strong>
+            <button id="logoutButton" type="button" class="btn-link">Log out</button>
+        </div>
+
+        <!-- SCREEN 2: MENU -->
+        <div id="adminMenu" hidden>
+            <h2>What would you like to do?</h2>
+
+            <div class="menu-grid">
+                <button id="menuCreateButton" type="button" class="menu-card menu-card-main">
+                    <span class="menu-icon" aria-hidden="true">＋</span>
+                    <span class="menu-title">Create a new test</span>
+                    <span class="menu-desc">Write questions, choose settings and get a code for students.</span>
+                </button>
+
+                <button id="menuViewButton" type="button" class="menu-card">
+                    <span class="menu-icon" aria-hidden="true">☰</span>
+                    <span class="menu-title">My tests and results</span>
+                    <span class="menu-desc">Edit a test, see scores, recordings and monitoring reports.</span>
+                </button>
+
+                <button id="menuSettingsButton" type="button" class="menu-card">
+                    <span class="menu-icon" aria-hidden="true">⚙</span>
+                    <span class="menu-title">AI and database settings</span>
+                    <span class="menu-desc">For the school's setup person. Needs the setup code.</span>
+                </button>
+
+                <button id="menuSchoolSettingsButton" type="button" class="menu-card">
+                    <span class="menu-icon" aria-hidden="true">🏫</span>
+                    <span class="menu-title">School settings</span>
+                    <span class="menu-desc">Approved teacher email domains. Needs the setup code.</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- SCREEN 3a: CREATE / EDIT -->
+        <div id="createScreen" class="builder" hidden>
+            <button id="createBackButton" type="button" class="btn-link back-link">&larr; Back</button>
+
+            <h2 id="createHeading">Create a New Test</h2>
+            <p class="builder-intro">
+                Add your questions, then choose any settings you need.
+                When you are done, you get a test code to give your students.
+            </p>
+
+            <!-- STEP 1 -->
+            <section class="builder-card">
+                <div class="card-head">
+                    <span class="step">1</span>
+                    <h3>Name your test</h3>
+                </div>
+
+                <label class="field-label" for="testName">
+                    Test name <span class="optional">(optional, only you see it)</span>
+                </label>
+                <input id="testName" class="text-input" type="text" maxlength="255"
+                    placeholder="e.g. Unit 3 Biology Oral Exam">
+            </section>
+
+            <!-- STEP 2 -->
+            <section class="builder-card">
+                <div class="card-head">
+                    <span class="step">2</span>
+                    <h3>Add questions</h3>
+                </div>
+
+                <p class="card-help">
+                    The type tells the AI how to grade and when to ask a follow-up question.
+                    You can mix types. Students get the questions in random order.
+                </p>
+
+                <div class="qtype qtype-objective">
+                    <div class="qtype-head">
+                        <span class="qtype-tag">Objective</span>
+                        <span class="qtype-desc">One clear correct answer: facts, definitions or calculations.</span>
+                    </div>
+
+                    <div id="objectiveList" class="q-list"></div>
+
+                    <div class="q-composer">
+                        <label class="sr-only" for="objectiveInput">New objective question</label>
+                        <textarea id="objectiveInput" class="admin-question-text"
+                            rows="2" maxlength="1000"
+                            placeholder="Type a question, e.g. What organelle produces most of a cell's energy?"></textarea>
+
+                        <div class="q-composer-row">
+                            <label class="mini-field" for="objectivePoints">
+                                Points
+                                <input type="number" id="objectivePoints" min="1" max="100" value="10">
+                            </label>
+
+                            <label class="mini-field file-field" for="objectiveImage">
+                                <span>Image <span class="optional">(optional)</span></span>
+                                <input type="file" id="objectiveImage" accept="image/*">
+                            </label>
+
+                            <button id="objectiveAdd" type="button" class="btn-primary add-question-button">+ Add question</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="qtype qtype-semi">
+                    <div class="qtype-head">
+                        <span class="qtype-tag">Semi-objective</span>
+                        <span class="qtype-desc">A correct answer, and the student must explain their reasoning.</span>
+                    </div>
+
+                    <div id="semiList" class="q-list"></div>
+
+                    <div class="q-composer">
+                        <label class="sr-only" for="semiInput">New semi-objective question</label>
+                        <textarea id="semiInput" class="admin-question-text"
+                            rows="2" maxlength="1000"
+                            placeholder="Type a question, e.g. Is a virus alive? Explain your answer."></textarea>
+
+                        <div class="q-composer-row">
+                            <label class="mini-field" for="semiPoints">
+                                Points
+                                <input type="number" id="semiPoints" min="1" max="100" value="10">
+                            </label>
+
+                            <label class="mini-field file-field" for="semiImage">
+                                <span>Image <span class="optional">(optional)</span></span>
+                                <input type="file" id="semiImage" accept="image/*">
+                            </label>
+
+                            <button id="semiAdd" type="button" class="btn-primary add-question-button">+ Add question</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="qtype qtype-qualitative">
+                    <div class="qtype-head">
+                        <span class="qtype-tag">Qualitative</span>
+                        <span class="qtype-desc">Open-ended. The student gives their own analysis or opinion.</span>
+                    </div>
+
+                    <div id="qualitativeList" class="q-list"></div>
+
+                    <div class="q-composer">
+                        <label class="sr-only" for="qualitativeInput">New qualitative question</label>
+                        <textarea id="qualitativeInput" class="admin-question-text"
+                            rows="2" maxlength="1000"
+                            placeholder="Type a question, e.g. Which invention changed daily life the most, and why?"></textarea>
+
+                        <div class="q-composer-row">
+                            <label class="mini-field" for="qualitativePoints">
+                                Points
+                                <input type="number" id="qualitativePoints" min="1" max="100" value="10">
+                            </label>
+
+                            <label class="mini-field file-field" for="qualitativeImage">
+                                <span>Image <span class="optional">(optional)</span></span>
+                                <input type="file" id="qualitativeImage" accept="image/*">
+                            </label>
+
+                            <button id="qualitativeAdd" type="button" class="btn-primary add-question-button">+ Add question</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- STEP 3 -->
+            <section class="builder-card">
+                <div class="card-head">
+                    <span class="step">3</span>
+                    <h3>Grading instructions for the AI <span class="optional">(optional)</span></h3>
+                </div>
+
+                <p class="card-help">
+                    Tell the AI what a good answer must include, what to accept and what to ignore.
+                    Students never see this.
+                </p>
+
+                <label class="sr-only" for="grading_guidelines">Grading instructions</label>
+                <textarea id="grading_guidelines" class="admin-question-text"
+                    rows="5" maxlength="5000"
+                    placeholder="e.g. Accept &quot;mitochondria&quot; or &quot;mitochondrion&quot;. For explanation questions, give full points only if the student gives a reason. Ignore spelling mistakes."></textarea>
+            </section>
+
+            <!-- STEP 4 -->
+            <section class="builder-card">
+                <div class="card-head">
+                    <span class="step">4</span>
+                    <h3>Test settings <span class="optional">(optional)</span></h3>
+                </div>
+
+                <div class="settings-grid">
+                    <div class="setting">
+                        <label class="toggle">
+                            <input type="checkbox" id="timerEnabled">
+                            <span>Time limit</span>
+                        </label>
+                        <p class="setting-help">The exam submits itself when time runs out.</p>
+                        <div id="timerSettings" hidden>
+                            <label class="mini-field" for="timeLimit">
+                                Minutes
+                                <input id="timeLimit" type="number" min="1" max="600" placeholder="30">
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="setting">
+                        <label class="toggle">
+                            <input type="checkbox" id="allowedAttemptsEnabled">
+                            <span>Limit attempts</span>
+                        </label>
+                        <p class="setting-help">Off means students can retake the test any number of times.</p>
+                        <div id="attemptSettings" hidden>
+                            <label class="mini-field" for="maxAttempts">
+                                Attempts per student
+                                <input id="maxAttempts" type="number" min="1" max="100" value="1">
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="setting">
+                        <span class="setting-title">Reading material</span>
+                        <p class="setting-help">A PDF students can read during the test.</p>
+                        <label class="sr-only" for="readingMaterial">Choose a PDF file</label>
+                        <input type="file" id="readingMaterial" accept="application/pdf,.pdf">
+                        <p id="readingMaterialStatus" class="setting-status"></p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- STEP 5 -->
+            <section class="builder-card">
+                <div class="card-head">
+                    <span class="step">5</span>
+                    <h3>Approved websites <span class="optional">(optional)</span></h3>
+                </div>
+
+                <p class="card-help">
+                    Students may visit these sites during the test. Visits to any other site are
+                    reported to you. Leave this empty if students should stay on the exam page.
+                </p>
+
+                <div id="allowedTabsSection">
+                    <div class="website-row">
+                        <label class="mini-field grow" for="allowedTabUrl">
+                            Website
+                            <input type="text" id="allowedTabUrl"
+                                placeholder="example.com or https://example.com/page">
+                        </label>
+
+                        <label class="mini-field" for="allowedTabMatchType">
+                            Allow
+                            <select id="allowedTabMatchType">
+                                <option value="DOMAIN">The whole website</option>
+                                <option value="EXACT">Only this exact page</option>
+                            </select>
+                        </label>
+
+                        <button id="addAllowedTabButton" type="button" class="btn-secondary">+ Add website</button>
+                    </div>
+
+                    <div id="allowedTabsList" class="q-list">
+                        <p>No approved websites added.</p>
+                    </div>
+                </div>
+            </section>
+
+            <div id="createdTest" aria-live="polite"></div>
+
+            <!-- Stays at the bottom of the screen while scrolling -->
+            <div class="builder-actions">
+                <div id="testSummary" class="test-summary">No questions yet</div>
+                <button class="clearQuestion btn-secondary" type="button">Clear all</button>
+                <button id="createTest" type="button" class="btn-primary btn-large">Create Test</button>
+            </div>
+        </div>
+
+        <!-- SCREEN 3b: EXISTING TESTS -->
+        <div id="testsScreen" hidden>
+            <button id="testsBackButton" type="button" class="btn-link back-link">&larr; Back</button>
+            <h2>My Tests</h2>
+            <div id="myTests"></div>
+            <div id="resultsList" hidden></div>
+            <div id="editView"></div>
+        </div>
+    </div>
+
+
+    <!-- Order matters: core first, main last -->
+    <script src="js/core.js"></script>
+    <script src="js/student-exam.js"></script>
+    <script src="js/student-voice.js"></script>
+    <script src="js/admin-login.js"></script>
+    <script src="js/admin-tests.js"></script>
+    <script src="js/main.js"></script>
+    <footer>
+        <p>&copy; 2026 Artificial Intelligent Testing Center. All rights reserved.</p>
+    </footer>
+</body>
+</html>

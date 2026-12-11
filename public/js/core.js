@@ -206,7 +206,6 @@ let currentCategory = null;
 // testCode           = the code the student entered
 // testQuestions      = that test's questions, sent by the server.
 //                      Each is { id, text, points, image }.
-// gradingGuidelines  = the teacher's grading guidelines for this test
 // timerEnabled       = true if the test has a time limit
 // timeLimitSeconds   = the time limit, in seconds (0 when there is none)
 // lastRecordedAnswer = stops the same answer being saved twice
@@ -226,7 +225,6 @@ const exam = {
     attemptNumber: null,
     maxAttempts: null,
 
-    gradingGuidelines: "",
     timerEnabled: false,
     timeLimitSeconds: 0,
     testQuestions: {

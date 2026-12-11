@@ -620,6 +620,22 @@
                 <option value="openrouter">OpenRouter</option>
             </select>
 
+            <label for="backupModel">
+                Backup Provider Model
+            </label>
+
+            <input
+                type="text"
+                id="backupModel"
+                placeholder="Example: llama-3.3-70b-versatile"
+                autocomplete="off"
+            >
+
+            <p class="description">
+                Each provider has its own model names, so the backup needs
+                its own model. It is required when a backup provider is selected.
+            </p>
+
             <label for="backupApiKey">
                 Backup Provider API Key
             </label>

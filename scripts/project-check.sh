@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# project-check.sh  (run from your AINT folder:  bash project-check.sh)
+# project-check.sh  (run from your AINT folder:  bash scripts/project-check.sh)
 #
 # Prints a report you can paste to Claude. It NEVER prints values from .env.
 # It only prints variable names, lengths, file names and line numbers.
 
-cd "$(dirname "$0")" || exit 1
+cd "$(dirname "$0")/.." || exit 1   # project root (this file lives in scripts/)
 
 section() { printf "\n===== %s =====\n" "$1"; }
 
@@ -26,28 +26,29 @@ else
 fi
 
 section "Files that should exist"
-for f in server.js migrate.js schema.sql setup.html ai-settings.html ai-settings.js \
-         generate-setup-code.js package.json .gitignore .env.example README.md LICENSE; do
+for f in server.js aiProviders.js package.json .gitignore README.md \
+         db/schema.sql scripts/migrate.js scripts/create-admin.js scripts/generate-setup-code.js \
+         public/main.html public/admin.html public/setup.html public/ai-settings.html public/ai-settings.js; do
   if [ -e "$f" ]; then echo "ok       $f"; else echo "MISSING  $f"; fi
 done
 
 section "Root folder"
 ls -1
 
-section "migrations/"
-ls -1 migrations 2>&1
+section "db/migrations/"
+ls -1 db/migrations 2>&1
 
-section "schema.sql checks"
-if [ -f schema.sql ]; then
-  echo "CREATE TABLE count (expect 16 or 17): $(grep -c 'CREATE TABLE' schema.sql)"
-  echo "DROP / USE / CREATE DATABASE lines (expect 0): $(grep -ci -E '^(DROP |USE |CREATE DATABASE)' schema.sql)"
-  echo "GTID lines (expect 0): $(grep -ci gtid schema.sql)"
-  echo "AUTO_INCREMENT= counters (expect 0): $(grep -c 'AUTO_INCREMENT=' schema.sql)"
-  echo "allowed_admin_domains column present (expect 1): $(grep -c 'allowed_admin_domains' schema.sql)"
+section "db/schema.sql checks"
+if [ -f db/schema.sql ]; then
+  echo "CREATE TABLE count (expect 16 or 17): $(grep -c 'CREATE TABLE' db/schema.sql)"
+  echo "DROP / USE / CREATE DATABASE lines (expect 0): $(grep -ci -E '^(DROP |USE |CREATE DATABASE)' db/schema.sql)"
+  echo "GTID lines (expect 0): $(grep -ci gtid db/schema.sql)"
+  echo "AUTO_INCREMENT= counters (expect 0): $(grep -c 'AUTO_INCREMENT=' db/schema.sql)"
+  echo "allowed_admin_domains column present (expect 1): $(grep -c 'allowed_admin_domains' db/schema.sql)"
 fi
 
 section "JavaScript syntax"
-for f in server.js migrate.js generate-setup-code.js aiProviders.js ai-settings.js js/*.js; do
+for f in server.js aiProviders.js scripts/*.js public/*.js public/js/*.js; do
   [ -f "$f" ] || continue
   if node --check "$f" 2>/dev/null; then echo "ok       $f"; else echo "ERROR    $f"; fi
 done
@@ -84,13 +85,13 @@ NODE
 fi
 
 section "Places that build HTML from data (XSS review points)"
-grep -n -E "innerHTML|insertAdjacentHTML|document\.write" js/*.js *.js *.html 2>/dev/null | cut -d: -f1,2 | head -60
+grep -n -E "innerHTML|insertAdjacentHTML|document\.write" public/js/*.js public/*.js public/*.html 2>/dev/null | cut -d: -f1,2 | head -60
 
 section "Git: protection of sensitive files"
 if [ -d .git ]; then
   echo "--- ignore rules for sensitive paths:"
   git check-ignore -v .env school-config.json node_modules 2>&1
-  echo "--- sensitive-looking files currently TRACKED by git (schema.sql and migrations are fine):"
+  echo "--- sensitive-looking files currently TRACKED by git (db/schema.sql and migrations are fine):"
   git ls-files | grep -i -E '(^|/)\.env$|school-config|backup|output\.txt|\.zip$|\.pem$|\.key$|\.sql$' || echo "none"
   echo "--- sensitive files EVER committed in history:"
   git log --all --oneline -- .env school-config.json '*backup*' output.txt 2>/dev/null | head -10
