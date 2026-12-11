@@ -456,3 +456,11 @@
 /* Buttons that the results and test lists build in JavaScript */
 #testsScreen button { margin: 4px 8px 4px 0; }
 #testsScreen .btn-link { margin: 0; }
+
+/* Destructive action on each student's result */
+#adminPanel .delete-attempt-button {
+    background: #fff;
+    color: var(--danger);
+    border-color: #e6b8b8;
+}
+#adminPanel .delete-attempt-button:hover { background: #fdecec; border-color: var(--danger); }
