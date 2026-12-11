@@ -99,6 +99,102 @@ if (document.readyState === "complete") {
 
 
 // ==========================================
+// FEEDBACK ASSESSMENTS: no camera, extension or proctoring
+// ==========================================
+
+const FEEDBACK_LINKS_KEY = "aintFeedbackLinks";
+const FEEDBACK_LINK_DAYS = 30;
+let checkedTestCode = "";
+
+// "FEEDBACK", "GRADED", or null when the code is unknown or the
+// server could not be reached.
+async function fetchTestType(code) {
+    try {
+        const response = await fetch(`${BACKEND_URL}/api/tests/${encodeURIComponent(code)}/info`);
+        if (!response.ok) return null;
+        const data = await response.json();
+        return data.testType === "FEEDBACK" ? "FEEDBACK" : "GRADED";
+    } catch {
+        return null;
+    }
+}
+
+function applyTestTypeToPage(type) {
+    const feedback = type === "FEEDBACK";
+    document.body.classList.toggle("feedback-test", feedback);
+    const info = document.querySelector(".feedback-test-info");
+    if (info) info.hidden = !feedback;
+}
+
+function feedbackLink(code, attemptId, token) {
+    const params = new URLSearchParams({ code, attempt: String(attemptId), token });
+    // The token is in the #fragment, so it is never sent in a web request.
+    return `feedback.html#${params.toString()}`;
+}
+
+function readFeedbackLinks() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(FEEDBACK_LINKS_KEY));
+        const cutoff = Date.now() - FEEDBACK_LINK_DAYS * 24 * 60 * 60 * 1000;
+        return Array.isArray(saved) ? saved.filter((l) => l && l.savedAt > cutoff) : [];
+    } catch {
+        return [];
+    }
+}
+
+function saveFeedbackLink(entry) {
+    const links = readFeedbackLinks().filter((l) => l.attemptId !== entry.attemptId);
+    links.unshift(entry);
+    try {
+        localStorage.setItem(FEEDBACK_LINKS_KEY, JSON.stringify(links.slice(0, 10)));
+    } catch {
+        // Storage may be full or turned off; the link is still shown on screen.
+    }
+}
+
+function renderMyFeedbackLinks() {
+    const box = document.getElementById("myFeedbackLinks");
+    if (!box) return;
+
+    const links = readFeedbackLinks();
+    box.replaceChildren();
+    box.hidden = links.length === 0;
+    if (!links.length) return;
+
+    const heading = document.createElement("h4");
+    heading.textContent = "Your feedback";
+    box.appendChild(heading);
+
+    links.forEach((l) => {
+        const a = document.createElement("a");
+        a.href = feedbackLink(l.code, l.attemptId, l.token);
+        a.textContent = `${l.name || "Feedback"} · test ${l.code} · ${new Date(l.savedAt).toLocaleDateString()}`;
+        box.appendChild(a);
+    });
+}
+
+on(el.testCodeInput, "input", async () => {
+    const code = (el.testCodeInput.value || "").trim().toUpperCase();
+
+    if (code.length !== 4) {
+        checkedTestCode = "";
+        applyTestTypeToPage("GRADED");
+        return;
+    }
+
+    if (code === checkedTestCode) return;
+    checkedTestCode = code;
+
+    const type = await fetchTestType(code);
+    // Ignore the answer if the student typed a different code meanwhile.
+    if ((el.testCodeInput.value || "").trim().toUpperCase() === code) {
+        applyTestTypeToPage(type);
+    }
+});
+
+renderMyFeedbackLinks();
+
+// ==========================================
 // STUDENT: REPLAY QUESTION AUDIO
 // ==========================================
 
@@ -411,38 +507,45 @@ bindEvent(el.startButton, "click", async () => {
             alert("Please enter your test code.");
             return;
         }
-        const consent = document.getElementById("cameraConsent");
+        // Feedback assessments need no consent, full-size window or extension.
+        const testType = await fetchTestType(code);
+        exam.isFeedback = testType === "FEEDBACK";
+        applyTestTypeToPage(testType);
 
-        if (consent && !consent.checked) {
-            alert("Please tick the box to agree to being recorded before you start the test.");
-            consent.focus();
-            return;
-        }
+        if (!exam.isFeedback) {
+            const consent = document.getElementById("cameraConsent");
 
-        if (!isWindowMaximized()) {
-            alert("Please make your browser window full size, then click Start again.\n\nMac: double-click the top bar of the window. Windows: click the maximize button.");
-            return;
-        }
-        const extensionInstalled = await checkAintExtension();
-
-        const extensionStatus = document.getElementById("extensionStatus");
-
-        if (!extensionInstalled) {
-            if (extensionStatus) {
-                extensionStatus.textContent =
-                    "AINT Exam Monitor is not detected. Please install it before starting.";
+            if (consent && !consent.checked) {
+                alert("Please tick the box to agree to being recorded before you start the test.");
+                consent.focus();
+                return;
             }
 
-            alert(
-                "The AINT Exam Monitor extension is required. " +
-                "Please install it and refresh this page."
-            );
+            if (!isWindowMaximized()) {
+                alert("Please make your browser window full size, then click Start again.\n\nMac: double-click the top bar of the window. Windows: click the maximize button.");
+                return;
+            }
+            const extensionInstalled = await checkAintExtension();
 
-            return;
-        }
+            const extensionStatus = document.getElementById("extensionStatus");
 
-        if (extensionStatus) {
-            extensionStatus.textContent = "AINT extension detected.";
+            if (!extensionInstalled) {
+                if (extensionStatus) {
+                    extensionStatus.textContent =
+                        "AINT Exam Monitor is not detected. Please install it before starting.";
+                }
+
+                alert(
+                    "The AINT Exam Monitor extension is required. " +
+                    "Please install it and refresh this page."
+                );
+
+                return;
+            }
+
+            if (extensionStatus) {
+                extensionStatus.textContent = "AINT extension detected.";
+            }
         }
 
         el.startButton.disabled = true;
@@ -496,6 +599,7 @@ bindEvent(el.startButton, "click", async () => {
             }
 
             exam.testCode = code;
+            exam.isFeedback = data.testType === "FEEDBACK";
 
             // Save the student and attempt information returned by the server.
             exam.studentName = studentName;
@@ -564,20 +668,23 @@ bindEvent(el.startButton, "click", async () => {
         state.selectedQuestions = [];
         updateTimerDisplay();
         startTimer();
-        startProctoring();
-        // Start camera and microphone for answer recordings.
-        if (typeof startCamera === "function") {
-            pauseProctoring(10000);
-            const cameraReady = await startCamera();
 
-            if (!cameraReady) {
-                console.error("Camera or microphone could not start.");
-                alert("Camera and microphone access are required for this exam.");
+        if (!exam.isFeedback) {
+            startProctoring();
+            // Start camera and microphone for answer recordings.
+            if (typeof startCamera === "function") {
+                pauseProctoring(10000);
+                const cameraReady = await startCamera();
+
+                if (!cameraReady) {
+                    console.error("Camera or microphone could not start.");
+                    alert("Camera and microphone access are required for this exam.");
+                }
             }
+
+            // Start website monitoring only after the exam has successfully started.
+            notifyAintExtension("START");
         }
-                
-        // Start website monitoring only after the exam has successfully started.
-        notifyAintExtension("START");
         document.body.classList.add("exam-active");
         // Hide the extension notice once the exam starts.
         const extensionNotice = document.getElementById("extensionNotice");
@@ -592,7 +699,9 @@ bindEvent(el.startButton, "click", async () => {
         return;
     }
 
-    if (!confirm("Finish the exam and submit it for grading?")) {
+    if (!confirm(exam.isFeedback
+        ? "Finish and send your answers for feedback?"
+        : "Finish the exam and submit it for grading?")) {
         return;
     }
 
@@ -620,7 +729,9 @@ async function submitExam() {
     }
 
     if (el.evaluationBox) {
-        el.evaluationBox.innerHTML = "<p>Submitting your exam for grading...</p>";
+        el.evaluationBox.innerHTML = exam.isFeedback
+            ? "<p>Sending your answers. The AI is writing your feedback...</p>"
+            : "<p>Submitting your exam for grading...</p>";
     }
 
     try {
@@ -645,6 +756,8 @@ async function submitExam() {
             throw new Error(`Server responded with ${response.status}`);
         }
 
+        const result = await response.json().catch(() => ({}));
+
         exam.submitted = true;
         stopProctoring();
         notifyAintExtension("STOP");
@@ -657,7 +770,46 @@ async function submitExam() {
             el.questionText.textContent = "The exam is finished.";
         }
 
-        if (el.evaluationBox) {
+        if (exam.isFeedback) {
+            const link = feedbackLink(exam.testCode, exam.attemptId, exam.attemptToken);
+            saveFeedbackLink({
+                code: exam.testCode,
+                attemptId: exam.attemptId,
+                token: exam.attemptToken,
+                name: exam.studentName,
+                savedAt: Date.now(),
+            });
+
+            if (el.questionText) {
+                el.questionText.textContent = "";
+            }
+
+            if (el.evaluationBox) {
+                el.evaluationBox.replaceChildren();
+                const box = document.createElement("div");
+                box.className = "feedback-done";
+                const title = document.createElement("h4");
+                const text = document.createElement("p");
+                const a = document.createElement("a");
+                a.className = "feedback-link";
+                a.href = link;
+
+                if (result.feedbackReady) {
+                    title.textContent = "Your feedback is ready";
+                    text.textContent = "Open it to see what you did well and what to practise next.";
+                    a.textContent = "See my feedback";
+                } else {
+                    title.textContent = "Answers sent";
+                    text.textContent =
+                        "Your teacher will review your feedback first. Open this link later, " +
+                        "on this same computer, or find it under \"Your feedback\" on the Student page.";
+                    a.textContent = "My feedback page";
+                }
+
+                box.append(title, text, a);
+                el.evaluationBox.appendChild(box);
+            }
+        } else if (el.evaluationBox) {
             el.evaluationBox.innerHTML = `
                 <h4>Exam submitted</h4>
                 <p>Thank you. Your professor will share your results.</p>
@@ -762,7 +914,9 @@ function askNextQuestion() {
     if (!state.selectedQuestions || state.selectedQuestions.length === 0) {
         questionTextEl.textContent = (!exam.log || exam.log.length === 0)
             ? "This test has no questions."
-            : "That was the last question. Click Stop Test to submit your exam.";
+            : exam.isFeedback
+                ? "That was the last question. Click Stop Test to finish and get your feedback."
+                : "That was the last question. Click Stop Test to submit your exam.";
         showQuestionImage("");
         if (el.evaluateButton) el.evaluateButton.disabled = true;
         return;

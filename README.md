@@ -7,7 +7,9 @@ AI testing students. Ask questions, Records answers, evaluates response, and fol
     public/                     everything the browser loads: pages, style.css,
                                 js/, avatar-frames/, downloads/aint-extension.zip
     db/schema.sql               full database schema for a new install
-    db/migrations/              changes for existing databases (npm run migrate)
+    db/migrations/              changes for existing databases. The server applies
+                                new ones itself when it starts; npm run migrate
+                                does the same by hand
     scripts/                    command-line tools: migrate.js, create-admin.js,
                                 generate-setup-code.js, build-extension.sh,
                                 project-check.sh
@@ -18,6 +20,17 @@ AI testing students. Ask questions, Records answers, evaluates response, and fol
     docs/                       setup and test-creation guides (.docx)
 
 Only public/ is served to browsers. Never put secrets or backend code there.
+
+## Two kinds of test
+
+- **Graded exam**: the AI scores each answer. Students need the Chrome extension;
+  answers are recorded on camera and tabs are monitored.
+- **Feedback assessment**: no scores and no proctoring. Teachers can add an example
+  of a strong answer to each question and write learning goals. After the student
+  finishes, the AI writes feedback (what went well, what to strengthen, a next step).
+  The teacher can edit it, regenerate it, see a class overview, and release it.
+  Students read it at public/feedback.html, through a private link shown when they
+  finish and saved on the Student page.
 
 # AINT — setup
 
