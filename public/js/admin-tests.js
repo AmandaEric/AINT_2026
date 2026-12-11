@@ -67,7 +67,6 @@
         qualitative: [],
     };
 
-    let guidelineItems = [];
     let allowedTabs = [];
     let currentTestCode = null;
     let currentTestName = "";
@@ -335,34 +334,49 @@
 
         list.replaceChildren();
 
+        if (questions[category].length === 0) {
+            const empty = document.createElement("p");
+            empty.className = "q-empty";
+            empty.textContent = "No questions of this type yet.";
+            list.appendChild(empty);
+        }
+
         questions[category].forEach((question, index) => {
             const item = document.createElement("div");
-            item.className = "admin-list-item";
+            item.className = "admin-list-item q-item";
+
+            const number = document.createElement("span");
+            number.className = "q-num";
+            number.textContent = String(index + 1);
 
             const text = document.createElement("span");
+            text.className = "q-text";
+            text.textContent = question.text;
 
-            text.textContent =
-                `${index + 1}. ${question.text} (${question.points || DEFAULT_POINTS} pts)`;
+            const points = document.createElement("span");
+            points.className = "q-points";
+            const pts = question.points || DEFAULT_POINTS;
+            points.textContent = `${pts} ${pts === 1 ? "pt" : "pts"}`;
 
-            item.appendChild(text);
+            item.append(number, text);
 
             if (question.image) {
                 const thumb = document.createElement("img");
 
                 thumb.src = question.image;
                 thumb.alt = "Question image";
-                thumb.style.maxHeight = "48px";
-                thumb.style.marginLeft = "8px";
-                thumb.style.verticalAlign = "middle";
+                thumb.className = "q-thumb";
 
                 item.appendChild(thumb);
             }
 
-            const edit = makeButton("Edit", "edit-question", () => {
+            item.appendChild(points);
+
+            const edit = makeButton("Edit", "edit-question btn-small", () => {
                 showQuestionEditor(category, question, index, item);
             });
 
-            const remove = makeButton("Remove", "remove-question", () => {
+            const remove = makeButton("Remove", "remove-question btn-small btn-danger", () => {
                 if (question.id && currentTestCode && editingTest) {
                     deleteSavedQuestion(category, question, item);
                     return;
@@ -372,9 +386,28 @@
                 renderQuestions(category);
             });
 
-            item.append(edit, remove);
+            const actions = document.createElement("span");
+            actions.className = "q-actions";
+            actions.append(edit, remove);
+
+            item.appendChild(actions);
             list.appendChild(item);
         });
+
+        updateTestSummary();
+    }
+
+    // The bar at the bottom of the builder: "5 questions · 60 points".
+    function updateTestSummary() {
+        const summary = $("testSummary");
+        if (!summary) return;
+
+        const all = Object.values(questions).flat();
+        const total = all.reduce((sum, q) => sum + (Number(q.points) || DEFAULT_POINTS), 0);
+
+        summary.textContent = all.length === 0
+            ? "No questions yet"
+            : `${all.length} ${all.length === 1 ? "question" : "questions"} · ${total} points`;
     }
 
     function showQuestionEditor(category, question, index, item) {
@@ -401,7 +434,7 @@
         pointsInput.max = String(MAX_POINTS);
         pointsInput.value = question.points || DEFAULT_POINTS;
 
-        const save = makeButton("Save Changes", "", async () => {
+        const save = makeButton("Save changes", "btn-primary btn-small", async () => {
             const newText = questionInput.value.trim();
             const newPoints = Number(pointsInput.value);
 
@@ -460,7 +493,7 @@
             renderQuestions(category);
         });
 
-        const cancel = makeButton("Cancel", "", () => {
+        const cancel = makeButton("Cancel", "btn-secondary btn-small", () => {
             renderQuestions(category);
         });
 
@@ -619,107 +652,28 @@
        GRADING GUIDELINES
        ---------------------------------------------------------- */
 
-    function renderGuidelines() {
-        const list = $("guidelinesList");
-
-        if (!list) return;
-
-        list.replaceChildren();
-
-        if (guidelineItems.length === 0) {
-            const empty = document.createElement("p");
-
-            empty.className = "guidelines-empty";
-            empty.textContent = "No additional instructions added yet.";
-
-            list.appendChild(empty);
-            return;
-        }
-
-        guidelineItems.forEach((guideline, index) => {
-            const item = document.createElement("div");
-            item.className = "guideline-item";
-
-            const text = document.createElement("span");
-            text.textContent = `${index + 1}. ${guideline}`;
-
-            const remove = makeButton("Remove", "remove-guideline", () => {
-                guidelineItems.splice(index, 1);
-                renderGuidelines();
-            });
-
-            item.append(text, remove);
-            list.appendChild(item);
-        });
-    }
-
-    function addGuideline() {
-        const input = $("grading_guidelines");
-
-        if (!input) {
-            console.error(
-                'Could not find element with id="grading_guidelines".'
-            );
-            return;
-        }
-
-        const text = input.value.trim();
-
-        if (!text) {
-            input.focus();
-            return;
-        }
-
-        if (text.length > MAX_GUIDELINES_LENGTH) {
-            alert(
-                `Guidelines can be at most ${MAX_GUIDELINES_LENGTH} characters each.`
-            );
-            return;
-        }
-
-        const totalLength = guidelineItems.reduce(
-            (total, item) => total + item.length + 1,
-            0
-        );
-
-        if (totalLength + text.length > MAX_GUIDELINES_LENGTH) {
-            alert(
-                `The combined grading guidelines cannot exceed ${MAX_GUIDELINES_LENGTH} characters.`
-            );
-            return;
-        }
-
-        guidelineItems.push(text);
-
-        input.value = "";
-        renderGuidelines();
-        input.focus();
-    }
-
+    // The grading instructions are one plain text box. (They used to be
+    // added line by line, and anything typed without pressing "Add" was lost.)
     function resetGuidelines() {
-        guidelineItems = [];
-
         const input = $("grading_guidelines");
 
         if (input) {
             input.value = "";
         }
-
-        renderGuidelines();
     }
 
     function getGuidelinesString() {
-        return guidelineItems.join("\n");
+        return ($("grading_guidelines")?.value || "")
+            .trim()
+            .slice(0, MAX_GUIDELINES_LENGTH);
     }
 
     function loadGuidelinesString(value) {
-        const text = String(value || "").trim();
+        const input = $("grading_guidelines");
 
-        guidelineItems = text
-            ? text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
-            : [];
-
-        renderGuidelines();
+        if (input) {
+            input.value = String(value || "").trim();
+        }
     }
 
     /* ----------------------------------------------------------
@@ -848,7 +802,7 @@
                         : "Exact URL"
                 }`;
 
-            const remove = makeButton("Remove", "remove-website", () => {
+            const remove = makeButton("Remove", "remove-website btn-small btn-danger", () => {
                 allowedTabs.splice(index, 1);
                 renderAllowedTabs();
             });
@@ -933,6 +887,57 @@
        CREATE TEST
        ---------------------------------------------------------- */
 
+    function showCreatedTest(code, warning) {
+        const output = $("createdTest");
+        if (!output) return;
+
+        output.replaceChildren();
+        output.style.color = "";
+
+        const box = document.createElement("div");
+        box.className = "created-box";
+
+        const title = document.createElement("p");
+        title.className = "created-title";
+        title.textContent = "Your test is ready. Give students this code:";
+
+        const codeRow = document.createElement("div");
+        codeRow.className = "created-code-row";
+
+        const codeText = document.createElement("span");
+        codeText.className = "created-code";
+        codeText.textContent = code;
+
+        const copy = makeButton("Copy code", "btn-secondary btn-small", async () => {
+            try {
+                await navigator.clipboard.writeText(code);
+                copy.textContent = "Copied!";
+            } catch {
+                copy.textContent = "Select and copy the code";
+            }
+            setTimeout(() => { copy.textContent = "Copy code"; }, 2000);
+        });
+
+        codeRow.append(codeText, copy);
+
+        const help = document.createElement("p");
+        help.className = "created-help";
+        help.textContent =
+            "Students enter this code on the Student page. You can see results under My tests and results.";
+
+        box.append(title, codeRow, help);
+
+        if (warning) {
+            const warn = document.createElement("p");
+            warn.className = "created-warning";
+            warn.textContent = warning;
+            box.appendChild(warn);
+        }
+
+        output.appendChild(box);
+        output.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
     async function createTest() {
         const button = $("createTest");
         const name = $("testName")?.value.trim() || "";
@@ -1009,29 +1014,11 @@
             // The test now exists. Upload its PDF separately.
             const pdfResult = await uploadSelectedReadingMaterial(data.code);
 
-            const output = $("createdTest");
-
-            if (output) {
-                output.replaceChildren();
-
-                const message = document.createElement("p");
-
-                message.textContent = "Test created successfully! Test code: ";
-
-                if (!websitesSaved) {
-                    message.textContent =
-                        "Test created, but approved websites could not be saved. Test code: ";
-                } else if (!pdfResult.success) {
-                    message.textContent =
-                        "Test created, but the PDF upload failed. Test code: ";
-                }
-
-                const code = document.createElement("strong");
-                code.textContent = data.code;
-
-                message.appendChild(code);
-                output.appendChild(message);
-            }
+            showCreatedTest(data.code, !websitesSaved
+                ? "Approved websites could not be saved. Open the test from My Tests to add them again."
+                : !pdfResult.success
+                    ? "The PDF could not be uploaded. Open the test from My Tests to try again."
+                    : "");
 
             currentTestCode = null;
             editingTest = false;
@@ -1111,7 +1098,7 @@
                     }
                 );
 
-                const resultsButton = makeButton("View Results", "", async () => {
+                const resultsButton = makeButton("View Results", "btn-secondary", async () => {
                     const resultsContainer = $("resultsList");
                 
                     if (resultsContainer) {
@@ -1121,7 +1108,7 @@
                     await loadResults(test.code);
                 });
 
-                const deleteButton = makeButton("Delete Test", "delete-test", async () => {
+                const deleteButton = makeButton("Delete Test", "delete-test btn-danger", async () => {
                     const confirmed = confirm(
                         `Are you sure you want to permanently delete "${test.name}" (${test.code})?\n\n` +
                         "This will delete ALL student attempts, grades, recordings, " +
@@ -1242,6 +1229,8 @@
             if ($("createHeading")) {
                 $("createHeading").textContent = "Edit Existing Test";
             }
+
+            $("createScreen")?.classList.add("editing");
 
             if ($("createTest")) {
                 $("createTest").textContent = "Save Test Changes";
@@ -2218,6 +2207,7 @@ function renderProctoringReport(events, container) {
 
         showMessage("createdTest", "");
 
+        $("createScreen")?.classList.remove("editing");
         showScreen("createScreen");
     }
 
@@ -2257,16 +2247,6 @@ function renderProctoringReport(events, container) {
             });
         }
 
-        // Grading guidelines.
-        $("guidelinesAdd")?.addEventListener("click", addGuideline);
-
-        $("grading_guidelines")?.addEventListener("keydown", (event) => {
-            if (event.key === "Enter") {
-                event.preventDefault();
-                addGuideline();
-            }
-        });
-
         // Timer.
         $("timerEnabled")?.addEventListener("change", (event) => {
             if ($("timerSettings")) {
@@ -2303,7 +2283,7 @@ function renderProctoringReport(events, container) {
             "click",
             () => {
                 if (!confirm(
-                    "Clear all questions and grading guidelines?"
+                    "Clear all questions and grading instructions on this page?"
                 )) {
                     return;
                 }
@@ -2356,6 +2336,7 @@ function renderProctoringReport(events, container) {
                     }
 
                     showMessage("createdTest", "");
+                    $("createScreen")?.classList.remove("editing");
 
                     showScreen("testsScreen");
                     await loadTests();
@@ -2369,7 +2350,10 @@ function renderProctoringReport(events, container) {
             showScreen("adminMenu");
         });
 
-        renderGuidelines();
+        // Show the empty lists and the question total.
+        for (const category of Object.keys(categories)) {
+            renderQuestions(category);
+        }
 
         // Load tests on a stand-alone My Tests page.
         if ($("myTests") && !$("menuViewButton")) {
@@ -2405,8 +2389,6 @@ function renderProctoringReport(events, container) {
 
     // Optional functions for debugging from the browser console.
     window.AINTAdminTests = {
-        renderGuidelines,
-        addGuideline,
         loadTests,
         loadTestForEditing,
         getGuidelinesString,
