@@ -1943,6 +1943,49 @@ function renderProctoringReport(events, container) {
                     
                     card.append(title, date, score, summary);
 
+                    // Regrade button: grade the saved answers again with the AI.
+                    if (!submission.inProgress &&
+                        submission.attemptId !== null &&
+                        submission.attemptId !== undefined) {
+
+                        const regradeLabel = submission.gradingFailed ? "Grade Now" : "Regrade";
+                        const regradeButton = makeButton(
+                            regradeLabel,
+                            submission.gradingFailed
+                                ? "regrade-button btn-primary"
+                                : "regrade-button btn-secondary",
+                            async () => {
+                                if (!submission.gradingFailed) {
+                                    const confirmed = confirm(
+                                        `Grade ${submission.studentName}'s answers again?\n\n` +
+                                        "The AI will use the current grading guidelines. " +
+                                        "The new score and feedback will replace the current ones."
+                                    );
+                                    if (!confirmed) return;
+                                }
+
+                                regradeButton.disabled = true;
+                                regradeButton.textContent = "Grading...";
+
+                                try {
+                                    await api(
+                                        `/api/tests/${encodeURIComponent(code)}/attempts/${submission.attemptId}/regrade`,
+                                        { method: "POST" }
+                                    );
+
+                                    await loadResults(code);
+                                } catch (error) {
+                                    alert(`Could not grade this attempt: ${error.message}`);
+
+                                    regradeButton.disabled = false;
+                                    regradeButton.textContent = regradeLabel;
+                                }
+                            }
+                        );
+
+                        card.appendChild(regradeButton);
+                    }
+
                     // Delete button for this specific student attempt.
                     if (submission.attemptId !== null &&
                         submission.attemptId !== undefined) {
