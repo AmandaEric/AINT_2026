@@ -1,5 +1,21 @@
 # AINT
 AI testing students. Ask questions, Records answers, evaluates response, and follows up. 
+
+## Project layout
+
+    server.js, aiProviders.js   the backend (npm start runs server.js)
+    public/                     everything the browser loads: pages, style.css,
+                                js/, avatar-frames/, downloads/aint-extension.zip
+    db/schema.sql               full database schema for a new install
+    db/migrations/              changes for existing databases (npm run migrate)
+    scripts/                    command-line tools: migrate.js, create-admin.js,
+                                generate-setup-code.js, project-check.sh
+    extension/                  source of the AINT Exam Monitor Chrome extension
+    tts/                        optional local Kokoro speech server (Python)
+    docs/                       setup and test-creation guides (.docx)
+
+Only public/ is served to browsers. Never put secrets or backend code there.
+
 # AINT — setup
 
 ## 1. Create API Keys put in .env

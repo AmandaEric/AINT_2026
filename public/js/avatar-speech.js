@@ -16,7 +16,7 @@
  * Exposes: speakAsAvatar(text), stopAvatarSpeech()
  */
 
-const AINT_AVATAR_PATH = "aint_avatar_frames/";
+const AINT_AVATAR_PATH = "avatar-frames/";
 
 const avatarFrames = {
     neutral: "01_neutral.png",

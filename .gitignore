@@ -26,3 +26,15 @@ report.txt
 audio_cache/
 *.wav
 *.aiff
+# Operating-system and editor clutter
+.DS_Store
+__MACOSX/
+
+# Old copies of files. Git already keeps history, so these are never needed.
+*.backup
+*.backup-*
+*.bak
+
+# Zipped builds. The only zip that belongs in git is the student download.
+*.zip
+!public/downloads/aint-extension.zip

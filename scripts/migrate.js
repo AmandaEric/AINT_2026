@@ -1,22 +1,25 @@
 // ----------------------------------------------------------
 // scripts/migrate.js        (run with: npm run migrate)
 //
-// - Empty database  -> runs schema.sql, then marks every file in
-//                      migrations/ as applied (schema.sql already includes them).
-// - Existing database -> runs only the migrations/*.sql files not yet
+// - Empty database  -> runs db/schema.sql, then marks every file in
+//                      db/migrations/ as applied (schema.sql already includes them).
+// - Existing database -> runs only the db/migrations/*.sql files not yet
 //                      recorded in the schema_migrations table, in order.
 //
 // The database itself must already exist, and the DB_* variables in .env
 // (the same ones server.js uses) must point at it.
 // ----------------------------------------------------------
 
-import "dotenv/config";
+import dotenv from "dotenv";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import mysql from "mysql2/promise";
 
-const root = path.dirname(fileURLToPath(import.meta.url));
+// This file lives in scripts/; the project root is one folder up.
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+dotenv.config({ path: path.join(root, ".env") });
+const dbDir = path.join(root, "db");
 const env = (name) => (process.env[name] || "").trim();
 
 const conn = await mysql.createConnection({
@@ -33,7 +36,7 @@ const conn = await mysql.createConnection({
 try {
 
 
-    const migrationsDir = path.join(root, "migrations");
+    const migrationsDir = path.join(dbDir, "migrations");
     const files = fs.existsSync(migrationsDir)
         ? fs.readdirSync(migrationsDir).filter((f) => f.endsWith(".sql")).sort()
         : [];
@@ -48,7 +51,7 @@ try {
 
     if (Number(n) === 0) {
         console.log("Empty database: creating tables from schema.sql");
-        const schemaSql = fs.readFileSync(path.join(root, "schema.sql"), "utf8")
+        const schemaSql = fs.readFileSync(path.join(dbDir, "schema.sql"), "utf8")
             .split(/\r?\n/)
             .filter((line) => !/^\s*SET\s+@@(GLOBAL|SESSION)\./i.test(line) && !/^\s*SET\s+@MYSQLDUMP/i.test(line))
             .join("\n");

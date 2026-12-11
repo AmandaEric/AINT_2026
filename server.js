@@ -15,11 +15,12 @@ import nodemailer from "nodemailer";
 
 // ES modules don't have __dirname, so build it
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PUBLIC_DIR = path.join(__dirname, "public");
+const DB_DIR = path.join(__dirname, "db");
 
 dotenv.config(); // don't override variables already set by the host
 console.log("DB CONFIG:", { host: process.env.DB_HOST, port: process.env.DB_PORT, user: process.env.DB_USER, name: process.env.DB_NAME });
 const app = express();
-app.use("/downloads", express.static(path.join(__dirname, "public/downloads")));
 
 // Behind a host's proxy (Railway, Render, ...) req.ip would otherwise be the
 // proxy's address, and every user would share one rate-limit bucket.
@@ -622,7 +623,7 @@ async function ensureSettingsRow(conn) {
 
 // Same logic as migrate.js.
 async function prepareSchoolDatabase(conn, state) {
-    const dir = path.join(__dirname, "migrations");
+    const dir = path.join(DB_DIR, "migrations");
     const files = fs.existsSync(dir)
         ? fs.readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()
         : [];
@@ -631,7 +632,7 @@ async function prepareSchoolDatabase(conn, state) {
 
     if (state === "empty") {
         const schemaSql = fs
-            .readFileSync(path.join(__dirname, "schema.sql"), "utf8")
+            .readFileSync(path.join(DB_DIR, "schema.sql"), "utf8")
             .split("\n")
             .filter((line) =>
                 !/^\s*SET\s+@@(GLOBAL|SESSION)\./i.test(line) &&
@@ -773,43 +774,12 @@ app.post(
 );
 
 // ---------------------------------------------------------------------------
-// Frontend pages. Files are listed one by one on purpose, so server.js,
-// .env, schema.sql and other backend files are never public.
-// If main.html or admin.html load other files, add a route for each one here.
+// Frontend pages. Everything the browser loads lives in public/, so
+// server.js, .env, db/ and other backend files are never served.
 // ---------------------------------------------------------------------------
 app.get("/health", (_, res) => res.json({ success: true, message: "AINT server is alive! 🚀" }));
-
-app.get("/", (_, res) => res.sendFile(path.join(__dirname, "main.html")));
-app.get("/main.html", (_, res) => res.sendFile(path.join(__dirname, "main.html")));
-app.get("/admin.html", (_, res) => res.sendFile(path.join(__dirname, "admin.html")));
-app.get("/setup.html", (_, res) => res.sendFile(path.join(__dirname, "setup.html")));
-app.get("/ai-settings.html", (_, res) => {
-    res.sendFile(path.join(__dirname, "ai-settings.html"));
-});
-
-app.get("/school-settings.html", (_, res) => {
-    res.sendFile(path.join(__dirname, "school-settings.html"));
-});
-
-app.get("/ai-settings.js", (_, res) => {
-    res.sendFile(path.join(__dirname, "ai-settings.js"));
-});
-
-app.get("/school-settings.js", (_, res) => {
-    res.sendFile(path.join(__dirname, "school-settings.js"));
-});
-app.get("/extension-install.html", (_, res) => {
-    res.sendFile(path.join(__dirname, "extension-install.html"));
-});
-// Split admin pages (only needed if you use them)
-app.get("/admin-menu.html", (_, res) => res.sendFile(path.join(__dirname, "admin-menu.html")));
-app.get("/admin-create.html", (_, res) => res.sendFile(path.join(__dirname, "admin-create.html")));
-app.get("/admin-tests.html", (_, res) => res.sendFile(path.join(__dirname, "admin-tests.html")));
-app.get("/style.css", (_, res) => res.sendFile(path.join(__dirname, "style.css")));
-app.get("/aintIcon.png", (_, res) => res.sendFile(path.join(__dirname, "aintIcon.png")));
-app.use("/js", express.static(path.join(__dirname, "js")));
-// TEMPORARILY DISABLED: AINT avatar frame images
-// app.use("/aint_avatar_frames", express.static(path.join(__dirname, "aint_avatar_frames")));
+app.get("/", (_, res) => res.sendFile(path.join(PUBLIC_DIR, "main.html")));
+app.use(express.static(PUBLIC_DIR));
 
 // 5 code emails per minute per IP, so the server can't be used to spam addresses
 app.post("/api/admin/request-code", rateLimit(5, 60 * 1000), async (req, res, next) => {

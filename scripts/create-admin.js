@@ -5,12 +5,13 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// This file lives in scripts/; the project root is one folder up.
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-dotenv.config({ path: path.join(__dirname, ".env") });
+dotenv.config({ path: path.join(ROOT, ".env") });
 
 const CHARSET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const CONFIG_PATH = path.join(__dirname, "school-config.json");
+const CONFIG_PATH = path.join(ROOT, "school-config.json");
 
 function decryptSchoolConfig(encryptedValue) {
     const key = process.env.AI_SETTINGS_ENCRYPTION_KEY;
