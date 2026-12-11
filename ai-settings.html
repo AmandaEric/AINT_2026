@@ -30,104 +30,49 @@
             </p>
         </div>
         
+
         <!-- DATABASE SETTINGS -->
         <div class="section">
 
             <h2>1. School Database Settings</h2>
 
             <p class="description">
-                Connect your college's database to AINT.
-                Your school will maintain its own database
-                containing its students, exams, questions, and results.
+                Your school's database is configured during initial installation.
+                These details show the database currently used by AINT.
             </p>
 
             <label for="schoolName">College / School Name</label>
-
-            <input
-                type="text"
-                id="schoolName"
-                placeholder="Example: University of Virginia"
-            >
+            <input type="text" id="schoolName" readonly>
 
             <label for="databaseType">Database Type</label>
-
-            <select id="databaseType">
-                <option value="mysql">MySQL</option>
-            </select>
+            <input type="text" id="databaseType" readonly>
 
             <label for="databaseHost">Database Host</label>
-
-            <input
-                type="text"
-                id="databaseHost"
-                placeholder="Example: your-database-host.com"
-            >
+            <input type="text" id="databaseHost" readonly>
 
             <label for="databasePort">Database Port</label>
-
-            <input
-                type="number"
-                id="databasePort"
-                value="3306"
-                placeholder="3306"
-            >
+            <input type="text" id="databasePort" readonly>
 
             <label for="databaseName">Database Name</label>
-
-            <input
-                type="text"
-                id="databaseName"
-                placeholder="Example: university_aint"
-            >
+            <input type="text" id="databaseName" readonly>
 
             <label for="databaseUser">Database Username</label>
-
-            <input
-                type="text"
-                id="databaseUser"
-                placeholder="Enter database username"
-                autocomplete="off"
-            >
-
-            <label for="databasePassword">Database Password</label>
-
-            <input
-                type="password"
-                id="databasePassword"
-                placeholder="Enter database password"
-                autocomplete="new-password"
-            >
-
-            <p class="description">
-                Your database credentials will be handled by the
-                AINT server. They should never be exposed to students
-                or stored directly in browser storage.
-            </p>
+            <input type="text" id="databaseUser" readonly>
 
             <div class="buttons">
-
                 <button
                     type="button"
                     class="secondary-button"
                     id="testDatabaseConnection">
                     Test Database Connection
                 </button>
-
-                <button
-                    type="button"
-                    class="primary-button"
-                    id="saveDatabaseSettings">
-                    Save Database Settings
-                </button>
-
             </div>
 
             <p class="status" id="databaseStatus">
-                No database connection tested yet.
+                Database connection has not been tested yet.
             </p>
 
         </div>
-
 
 <!-- SCHOOL EMAIL SETTINGS -->
         <div class="section">
