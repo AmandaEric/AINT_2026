@@ -411,6 +411,14 @@ bindEvent(el.startButton, "click", async () => {
             alert("Please enter your test code.");
             return;
         }
+        const consent = document.getElementById("cameraConsent");
+
+        if (consent && !consent.checked) {
+            alert("Please tick the box to agree to being recorded before you start the test.");
+            consent.focus();
+            return;
+        }
+
         if (!isWindowMaximized()) {
             alert("Please make your browser window full size, then click Start again.\n\nMac: double-click the top bar of the window. Windows: click the maximize button.");
             return;

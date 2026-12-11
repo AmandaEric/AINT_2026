@@ -2071,8 +2071,12 @@ function renderProctoringReport(events, container) {
                             
                         const questionRecordings = studentRecordings.filter(
                             (recording) =>
-                                normalize(recording.question_text) ===
-                                normalize(q.question)
+                                q.id !== undefined && q.id !== null &&
+                                recording.question_id !== null &&
+                                recording.question_id !== undefined
+                                    ? Number(recording.question_id) === Number(q.id)
+                                    : normalize(recording.question_text) ===
+                                      normalize(q.question)
                         );
         
                         if (questionRecordings.length > 0) {
