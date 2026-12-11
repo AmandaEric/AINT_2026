@@ -9,8 +9,11 @@ AI testing students. Ask questions, Records answers, evaluates response, and fol
     db/schema.sql               full database schema for a new install
     db/migrations/              changes for existing databases (npm run migrate)
     scripts/                    command-line tools: migrate.js, create-admin.js,
-                                generate-setup-code.js, project-check.sh
-    extension/                  source of the AINT Exam Monitor Chrome extension
+                                generate-setup-code.js, build-extension.sh,
+                                project-check.sh
+    extension/                  source of the AINT Exam Monitor Chrome extension.
+                                After changing it, raise the version in
+                                manifest.json and run: npm run build-extension
     tts/                        optional local Kokoro speech server (Python)
     docs/                       setup and test-creation guides (.docx)
 

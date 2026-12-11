@@ -35,6 +35,7 @@ const EMAIL_SETTINGS_API = `${BACKEND_URL}/api/email-settings`;
 const apiKeyInput = document.getElementById("apiKey");
 const backupApiKeyInput = document.getElementById("backupApiKey");
 const modelInput = document.getElementById("model");
+const backupModelInput = document.getElementById("backupModel");
 
 const backupProviderSelect =
     document.getElementById("backupProvider");
@@ -219,6 +220,11 @@ async function loadAISettings() {
             modelInput.value = settings.model;
         }
 
+        // Load the backup model.
+        if (backupModelInput) {
+            backupModelInput.value = settings.backupModel || "";
+        }
+
         // Load the backup provider.
         if (settings.backupProvider) {
             backupProviderSelect.value =
@@ -266,6 +272,11 @@ function validateAISettings() {
         return false;
     }
 
+    if (backupProvider && !(backupModelInput?.value.trim())) {
+        updateStatus("Please enter a model for the backup provider.", false);
+        return false;
+    }
+
     if (provider === backupProvider) {
         updateStatus(
             "Your backup provider must be different from your primary provider.",
@@ -292,6 +303,7 @@ async function testAIConnection() {
     const model = modelInput.value.trim();
     const backupProvider = backupProviderSelect.value;
     const backupApiKey = backupApiKeyInput.value.trim();
+    const backupModel = backupModelInput ? backupModelInput.value.trim() : "";
 
     try {
 
@@ -307,6 +319,7 @@ async function testAIConnection() {
                 apiKey,
                 model,
                 backupProvider,
+                backupModel,
                 backupApiKey
             })
         });
@@ -315,7 +328,7 @@ async function testAIConnection() {
 
         if (!response.ok) {
             throw new Error(
-                result.message || "AI connection test failed."
+                result.error || result.message || "AI connection test failed."
             );
         }
 
@@ -354,6 +367,7 @@ async function saveAISettings() {
     const model = modelInput.value.trim();
     const backupProvider = backupProviderSelect.value;
     const backupApiKey = backupApiKeyInput.value.trim();
+    const backupModel = backupModelInput ? backupModelInput.value.trim() : "";
 
     try {
 
@@ -368,6 +382,7 @@ async function saveAISettings() {
                 apiKey,
                 model,
                 backupProvider,
+                backupModel,
                 backupApiKey
             })
         });
@@ -376,7 +391,7 @@ async function saveAISettings() {
 
         if (!response.ok) {
             throw new Error(
-                result.message || "Could not save AI settings."
+                result.error || result.message || "Could not save AI settings."
             );
         }
 
