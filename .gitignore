@@ -12,8 +12,8 @@ __pycache__/
 # Database dumps and backups contain real data. Never commit them.
 # (schema.sql and migrations/ are the only .sql files that belong in git.)
 *.sql
-!schema.sql
-!migrations/*.sql
+!/db/schema.sql
+!/db/migrations/*.sql
 
 # Local scratch files and reports
 output.txt

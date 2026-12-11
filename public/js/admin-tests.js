@@ -42,6 +42,7 @@
             label: "Objective",
             points: "objectivePoints",
             image: "objectiveImage",
+            example: "objectiveExample",
         },
         semi: {
             input: "semiInput",
@@ -50,6 +51,7 @@
             label: "Semi-Objective",
             points: "semiPoints",
             image: "semiImage",
+            example: "semiExample",
         },
         qualitative: {
             input: "qualitativeInput",
@@ -58,6 +60,7 @@
             label: "Qualitative",
             points: "qualitativePoints",
             image: "qualitativeImage",
+            example: "qualitativeExample",
         },
     };
 
@@ -72,6 +75,65 @@
     let currentTestName = "";
     let currentTestGuidelines = "";
     let editingTest = false;
+    let testType = "GRADED";
+
+    /* ----------------------------------------------------------
+       TEST TYPE: graded exam or feedback assessment
+       ---------------------------------------------------------- */
+
+    function isFeedbackTest() {
+        return testType === "FEEDBACK";
+    }
+
+    function setTestType(type, locked = false) {
+        testType = type === "FEEDBACK" ? "FEEDBACK" : "GRADED";
+
+        document.querySelectorAll('input[name="testType"]').forEach((radio) => {
+            radio.checked = radio.value === testType;
+            radio.disabled = locked;
+        });
+
+        if ($("typeLockedNote")) $("typeLockedNote").hidden = !locked;
+
+        $("createScreen")?.classList.toggle("feedback-mode", isFeedbackTest());
+
+        if ($("createTest") && !editingTest) {
+            $("createTest").textContent = isFeedbackTest() ? "Create Assessment" : "Create Test";
+        }
+
+        for (const category of Object.keys(categories)) {
+            renderQuestions(category);
+        }
+    }
+
+    function resetFeedbackSettings() {
+        document.querySelectorAll('input[name="feedbackRelease"]').forEach((radio) => {
+            radio.checked = radio.value === "REVIEW";
+        });
+        if ($("showExamples")) $("showExamples").checked = true;
+        if ($("feedbackLevel")) $("feedbackLevel").value = "";
+        if ($("feedbackTone")) $("feedbackTone").value = "encouraging";
+    }
+
+    function loadFeedbackSettings(test) {
+        document.querySelectorAll('input[name="feedbackRelease"]').forEach((radio) => {
+            radio.checked = radio.value === (test.feedbackRelease || "REVIEW");
+        });
+        if ($("showExamples")) $("showExamples").checked = test.showExamples !== false;
+        if ($("feedbackLevel")) $("feedbackLevel").value = test.feedbackLevel || "";
+        if ($("feedbackTone")) $("feedbackTone").value = test.feedbackTone || "encouraging";
+    }
+
+    function getFeedbackSettings() {
+        const release = document.querySelector('input[name="feedbackRelease"]:checked');
+        return {
+            test_type: testType,
+            feedback_release: release ? release.value : "REVIEW",
+            show_examples: $("showExamples") ? $("showExamples").checked : true,
+            feedback_level: $("feedbackLevel")?.value || "",
+            feedback_tone: $("feedbackTone")?.value || "encouraging",
+        };
+    }
 
     const $ = (id) => document.getElementById(id);
 
@@ -354,7 +416,7 @@
             text.textContent = question.text;
 
             const points = document.createElement("span");
-            points.className = "q-points";
+            points.className = "q-points graded-only";
             const pts = question.points || DEFAULT_POINTS;
             points.textContent = `${pts} ${pts === 1 ? "pt" : "pts"}`;
 
@@ -392,6 +454,15 @@
 
             item.appendChild(actions);
             list.appendChild(item);
+
+            if (question.exampleAnswer) {
+                const example = document.createElement("div");
+                example.className = "q-example feedback-only";
+                const label = document.createElement("b");
+                label.textContent = "Example of a strong answer: ";
+                example.append(label, document.createTextNode(question.exampleAnswer));
+                list.appendChild(example);
+            }
         });
 
         updateTestSummary();
@@ -405,9 +476,13 @@
         const all = Object.values(questions).flat();
         const total = all.reduce((sum, q) => sum + (Number(q.points) || DEFAULT_POINTS), 0);
 
+        const count = `${all.length} ${all.length === 1 ? "question" : "questions"}`;
+
         summary.textContent = all.length === 0
             ? "No questions yet"
-            : `${all.length} ${all.length === 1 ? "question" : "questions"} · ${total} points`;
+            : isFeedbackTest()
+                ? `${count} · feedback only`
+                : `${count} · ${total} points`;
     }
 
     function showQuestionEditor(category, question, index, item) {
@@ -427,16 +502,29 @@
 
         const pointsLabel = document.createElement("label");
         pointsLabel.textContent = "Points";
+        pointsLabel.className = "graded-only";
+
+        const exampleLabel = document.createElement("label");
+        exampleLabel.textContent = "Example of a strong answer (optional)";
+        exampleLabel.className = "feedback-only";
+
+        const exampleInput = document.createElement("textarea");
+        exampleInput.className = "admin-question-text feedback-only";
+        exampleInput.rows = 3;
+        exampleInput.maxLength = 2000;
+        exampleInput.value = question.exampleAnswer || "";
 
         const pointsInput = document.createElement("input");
         pointsInput.type = "number";
         pointsInput.min = "1";
         pointsInput.max = String(MAX_POINTS);
         pointsInput.value = question.points || DEFAULT_POINTS;
+        pointsInput.className = "graded-only";
 
         const save = makeButton("Save changes", "btn-primary btn-small", async () => {
             const newText = questionInput.value.trim();
             const newPoints = Number(pointsInput.value);
+            const newExample = exampleInput.value.trim();
 
             if (!newText) {
                 alert("Question text cannot be empty.");
@@ -465,6 +553,7 @@
                 ...question,
                 text: newText,
                 points: newPoints,
+                exampleAnswer: newExample,
             };
 
             if (question.id && currentTestCode && editingTest) {
@@ -476,6 +565,7 @@
                             body: JSON.stringify({
                                 text: newText,
                                 points: newPoints,
+                                exampleAnswer: newExample,
                             }),
                         }
                     );
@@ -502,6 +592,8 @@
             questionInput,
             pointsLabel,
             pointsInput,
+            exampleLabel,
+            exampleInput,
             save,
             cancel
         );
@@ -519,6 +611,10 @@
 
         if ($(config.image)) {
             $(config.image).value = "";
+        }
+
+        if ($(config.example)) {
+            $(config.example).value = "";
         }
     }
 
@@ -564,6 +660,7 @@
             text,
             points,
             image,
+            exampleAnswer: $(config.example)?.value.trim() || "",
         };
 
         if (editingTest && currentTestCode) {
@@ -590,6 +687,7 @@
                         text: question.text,
                         points: question.points,
                         image: question.image,
+                        exampleAnswer: question.exampleAnswer || "",
                     }),
                 }
             );
@@ -953,6 +1051,7 @@
             text: q.text,
             points: q.points || DEFAULT_POINTS,
             image: q.image || null,
+            exampleAnswer: q.exampleAnswer || "",
         });
 
         const questionPayload = {
@@ -999,16 +1098,20 @@
                     timer_enabled: timer.timer_enabled,
                     time_limit_minutes: timer.time_limit_minutes,
                     max_attempts: attempts.max_attempts,
+                    ...getFeedbackSettings(),
                 }),
             });
             // Save approved websites for this newly created test.
+            // Feedback assessments have no website monitoring.
             let websitesSaved = true;
 
-            try {
-                await saveAllowedTabs(data.code);
-            } catch (error) {
-                websitesSaved = false;
-                console.error("Could not save approved websites:", error);
+            if (!isFeedbackTest()) {
+                try {
+                    await saveAllowedTabs(data.code);
+                } catch (error) {
+                    websitesSaved = false;
+                    console.error("Could not save approved websites:", error);
+                }
             }
 
             // The test now exists. Upload its PDF separately.
@@ -1028,6 +1131,7 @@
             resetTimerInputs();
             resetAttemptInputs();
             resetAllowedTabs();
+            resetFeedbackSettings();
 
             if ($("testName")) {
                 $("testName").value = "";
@@ -1088,7 +1192,17 @@
 
                 details.textContent =
                     `Code: ${test.code} | Questions: ${test.questionCount} | ` +
-                    `Submissions: ${test.submitted}`;
+                    `Submissions: ${test.submitted}` +
+                    (test.testType === "FEEDBACK" && test.waitingForReview
+                        ? ` | ${test.waitingForReview} waiting for your review`
+                        : "");
+
+                if (test.testType === "FEEDBACK") {
+                    const tag = document.createElement("span");
+                    tag.className = "type-tag";
+                    tag.textContent = "Feedback assessment";
+                    heading.appendChild(tag);
+                }
 
                 const editButton = makeButton(
                     "Edit Test",
@@ -1175,6 +1289,7 @@
                 text: q.text,
                 points: q.points || DEFAULT_POINTS,
                 image: q.image || null,
+                exampleAnswer: q.exampleAnswer || "",
             });
 
             questions = {
@@ -1183,9 +1298,8 @@
                 qualitative: (test.questions.qualitative || []).map(mapQuestion),
             };
 
-            for (const category of Object.keys(categories)) {
-                renderQuestions(category);
-            }
+            setTestType(test.testType, Number(test.submitted) > 0);
+            loadFeedbackSettings(test);
 
             if ($("testName")) {
                 $("testName").value = currentTestName;
@@ -1289,10 +1403,13 @@
                         timer_enabled: timer.timer_enabled,
                         time_limit_minutes: timer.time_limit_minutes,
                         max_attempts: attempts.max_attempts,
+                        ...getFeedbackSettings(),
                     }),
                 }
             );
-            await saveAllowedTabs(currentTestCode);
+            if (!isFeedbackTest()) {
+                await saveAllowedTabs(currentTestCode);
+            }
 
             currentTestName = name;
             currentTestGuidelines = guidelines;
@@ -1828,6 +1945,344 @@ function renderProctoringReport(events, container) {
     container.appendChild(section);
 }
 
+        /* ----------------------------------------------------------
+           RESULTS OF A FEEDBACK ASSESSMENT
+           ---------------------------------------------------------- */
+
+        function el2(tag, className, text) {
+            const node = document.createElement(tag);
+            if (className) node.className = className;
+            if (text !== undefined) node.textContent = text;
+            return node;
+        }
+
+        function listOf(items) {
+            const ul = document.createElement("ul");
+            (items || []).forEach((item) => ul.appendChild(el2("li", "", item)));
+            if (!ul.children.length) ul.appendChild(el2("li", "", "None"));
+            return ul;
+        }
+
+        function renderClassOverview(data, container, code) {
+            const box = el2("div", "class-overview");
+            box.appendChild(el2("h4", "", "Class overview"));
+
+            const overview = data.classOverview;
+            const finished = data.submissions.filter((s) => !s.inProgress).length;
+
+            if (overview) {
+                const when = overview.updatedAt ? new Date(overview.updatedAt) : null;
+                box.appendChild(el2(
+                    "p",
+                    "muted",
+                    `What the AI noticed across ${overview.basedOn || finished} student(s)` +
+                    (when && !Number.isNaN(when.getTime()) ? ` · updated ${when.toLocaleString()}` : "")
+                ));
+
+                const chips = el2("div", "chips");
+                (overview.strengths || []).forEach((t) => chips.appendChild(el2("span", "chip good", `✓ ${t}`)));
+                (overview.gaps || []).forEach((t) => chips.appendChild(el2("span", "chip", t)));
+                box.appendChild(chips);
+            } else {
+                box.appendChild(el2(
+                    "p",
+                    "muted",
+                    "See what most students understood and the most common gaps, across the whole class."
+                ));
+            }
+
+            if (finished > 0) {
+                const label = overview ? "Update class overview" : "Create class overview";
+                const button = makeButton(label, "btn-secondary btn-small", async () => {
+                    button.disabled = true;
+                    button.textContent = "Working...";
+                    try {
+                        await api(`/api/tests/${encodeURIComponent(code)}/class-overview`, { method: "POST" });
+                        await loadResults(code);
+                    } catch (error) {
+                        alert(`Could not create the class overview: ${error.message}`);
+                        button.disabled = false;
+                        button.textContent = label;
+                    }
+                });
+                box.appendChild(button);
+            }
+
+            container.appendChild(box);
+        }
+
+        function renderFeedbackDetail(submission, panel) {
+            panel.replaceChildren();
+            const fb = submission.feedback || {};
+
+            panel.appendChild(el2("h5", "", "What the student did well"));
+            panel.appendChild(listOf(fb.strengths));
+            panel.appendChild(el2("h5", "", "Keep working on"));
+            panel.appendChild(listOf(fb.workOn));
+            if (fb.nextStep) {
+                panel.appendChild(el2("h5", "", "Next step"));
+                panel.appendChild(el2("p", "", fb.nextStep));
+            }
+
+            (submission.questions || []).forEach((q, index) => {
+                const box = el2("div", "fb-question");
+                box.appendChild(el2("strong", "", `${index + 1}. ${q.question || ""}`));
+
+                const exchanges = Array.isArray(q.exchanges) ? q.exchanges : [];
+                if (!exchanges.length) {
+                    box.appendChild(el2("p", "said", "Not answered."));
+                }
+                exchanges.forEach((e) => {
+                    if (e.question && e.question.trim() !== String(q.question || "").trim()) {
+                        box.appendChild(el2("p", "", `Follow-up: ${e.question}`));
+                    }
+                    box.appendChild(el2("p", "said", `“${e.answer || ""}”`));
+                });
+
+                if (q.wentWell || q.strengthen) {
+                    const pair = el2("div", "fb-pair");
+                    const good = el2("div", "went-well");
+                    good.append(el2("strong", "", "What went well "), el2("span", "", q.wentWell || "—"));
+                    const grow = el2("div", "strengthen");
+                    grow.append(el2("strong", "", "To make it stronger "), el2("span", "", q.strengthen || "—"));
+                    pair.append(good, grow);
+                    box.appendChild(pair);
+                }
+
+                panel.appendChild(box);
+            });
+        }
+
+        function renderFeedbackEditor(submission, panel, code) {
+            panel.replaceChildren();
+            const fb = submission.feedback || {};
+            const form = el2("div", "feedback-edit");
+
+            const area = (label, value, rows = 3) => {
+                const l = el2("label", "", label);
+                const t = document.createElement("textarea");
+                t.className = "admin-question-text";
+                t.rows = rows;
+                t.value = value || "";
+                form.append(l, t);
+                return t;
+            };
+
+            const strengths = area("What the student did well (one point per line)", (fb.strengths || []).join("\n"));
+            const workOn = area("Keep working on (one point per line)", (fb.workOn || []).join("\n"));
+            const nextStep = area("Next step", fb.nextStep, 2);
+
+            const questionInputs = (submission.questions || []).map((q, index) => {
+                form.appendChild(el2("h5", "", `${index + 1}. ${q.question || ""}`));
+                return {
+                    wentWell: area("What went well", q.wentWell, 2),
+                    strengthen: area("To make it stronger", q.strengthen, 2),
+                };
+            });
+
+            const lines = (t) => t.value.split("\n").map((x) => x.trim()).filter(Boolean);
+
+            const save = makeButton("Save feedback", "btn-primary btn-small", async () => {
+                save.disabled = true;
+                try {
+                    await api(
+                        `/api/tests/${encodeURIComponent(code)}/attempts/${submission.attemptId}/feedback`,
+                        {
+                            method: "PUT",
+                            body: JSON.stringify({
+                                strengths: lines(strengths),
+                                workOn: lines(workOn),
+                                nextStep: nextStep.value.trim(),
+                                questions: questionInputs.map((q) => ({
+                                    wentWell: q.wentWell.value.trim(),
+                                    strengthen: q.strengthen.value.trim(),
+                                })),
+                            }),
+                        }
+                    );
+                    await loadResults(code);
+                } catch (error) {
+                    alert(`Could not save feedback: ${error.message}`);
+                    save.disabled = false;
+                }
+            });
+
+            const cancel = makeButton("Cancel", "btn-secondary btn-small", () => {
+                renderFeedbackDetail(submission, panel);
+            });
+
+            form.append(el2("div"), save, cancel);
+            panel.appendChild(form);
+            panel.hidden = false;
+        }
+
+        function renderFeedbackResults(data, container, code) {
+            container.replaceChildren();
+
+            const head = el2("div", "feedback-results-head");
+            const heading = el2("h3", "", `Results: ${data.name || data.code}`);
+            const tag = el2("span", "type-tag", "Feedback assessment");
+            heading.appendChild(tag);
+            head.appendChild(heading);
+
+            const finished = data.submissions.filter((s) => !s.inProgress);
+            const waiting = finished.filter((s) => !s.feedbackReleased && !s.gradingFailed && s.feedback);
+            head.appendChild(el2(
+                "p",
+                "",
+                `Code ${data.code} · ${finished.length} finished · ${waiting.length} waiting for your review`
+            ));
+
+            if (waiting.length > 0) {
+                const releaseAll = makeButton(`Release all (${waiting.length})`, "btn-primary btn-small", async () => {
+                    if (!confirm(`Let ${waiting.length} student(s) see their feedback now?`)) return;
+                    releaseAll.disabled = true;
+                    try {
+                        await api(`/api/tests/${encodeURIComponent(code)}/release-all`, { method: "POST" });
+                        await loadResults(code);
+                    } catch (error) {
+                        alert(`Could not release feedback: ${error.message}`);
+                        releaseAll.disabled = false;
+                    }
+                });
+                head.appendChild(releaseAll);
+            }
+
+            container.appendChild(head);
+
+            if (!data.submissions.length) {
+                container.appendChild(el2("p", "", "No students have taken this assessment yet."));
+                return;
+            }
+
+            renderClassOverview(data, container, code);
+
+            data.submissions.forEach((submission) => {
+                const card = el2("div", "result-card feedback-card");
+                const top = el2("div", "card-top");
+                top.appendChild(el2("h4", "", submission.studentName || "Unknown student"));
+
+                let badge;
+                if (submission.inProgress) badge = el2("span", "status-badge open", "Not finished");
+                else if (submission.gradingFailed || !submission.feedback) badge = el2("span", "status-badge failed", "Feedback not written");
+                else if (submission.feedbackReleased) badge = el2("span", "status-badge released", "Released");
+                else badge = el2("span", "status-badge waiting", "Waiting for review");
+                top.appendChild(badge);
+                card.appendChild(top);
+
+                const when = submission.inProgress ? submission.startedAt : submission.submittedAt;
+                const date = when ? new Date(when) : null;
+                card.appendChild(el2(
+                    "p",
+                    "result-date",
+                    date && !Number.isNaN(date.getTime())
+                        ? `${submission.inProgress ? "Started" : "Finished"}: ${date.toLocaleString()}`
+                        : ""
+                ));
+
+                const fb = submission.feedback;
+                if (submission.inProgress) {
+                    card.appendChild(el2("p", "", "The student started but did not finish. Delete this attempt to let them start again."));
+                } else if (submission.gradingFailed || !fb) {
+                    card.appendChild(el2("p", "", "The AI could not write feedback. The answers were saved."));
+                } else {
+                    const line = el2("p", "feedback-line");
+                    if (fb.strengths && fb.strengths[0]) {
+                        line.append(el2("span", "good", "Did well: "), document.createTextNode(fb.strengths[0] + " "));
+                    }
+                    if (fb.workOn && fb.workOn[0]) {
+                        line.append(el2("span", "grow", "Work on: "), document.createTextNode(fb.workOn[0]));
+                    }
+                    card.appendChild(line);
+                }
+
+                const panel = el2("div", "feedback-detail");
+                panel.hidden = true;
+
+                const hasAttempt = submission.attemptId !== null && submission.attemptId !== undefined;
+                const base = hasAttempt
+                    ? `/api/tests/${encodeURIComponent(code)}/attempts/${submission.attemptId}`
+                    : "";
+
+                if (!submission.inProgress && hasAttempt) {
+                    if (fb && !submission.gradingFailed) {
+                        const releaseLabel = submission.feedbackReleased ? "Hide from student" : "Release to student";
+                        const release = makeButton(
+                            releaseLabel,
+                            submission.feedbackReleased ? "btn-secondary" : "btn-primary",
+                            async () => {
+                                release.disabled = true;
+                                try {
+                                    await api(`${base}/release`, {
+                                        method: "POST",
+                                        body: JSON.stringify({ released: !submission.feedbackReleased }),
+                                    });
+                                    await loadResults(code);
+                                } catch (error) {
+                                    alert(`Could not change this: ${error.message}`);
+                                    release.disabled = false;
+                                }
+                            }
+                        );
+                        card.appendChild(release);
+
+                        card.appendChild(makeButton("Edit feedback", "btn-secondary", () => {
+                            renderFeedbackEditor(submission, panel, code);
+                        }));
+                    }
+
+                    const regenLabel = submission.gradingFailed || !fb ? "Write feedback now" : "Regenerate feedback";
+                    const regen = makeButton(regenLabel, submission.gradingFailed || !fb ? "btn-primary" : "btn-secondary", async () => {
+                        if (fb && !submission.gradingFailed &&
+                            !confirm(`Write new feedback for ${submission.studentName}?\n\nThe AI's new feedback will replace the current feedback, including any edits you made.`)) {
+                            return;
+                        }
+                        regen.disabled = true;
+                        regen.textContent = "Writing...";
+                        try {
+                            await api(`${base}/regrade`, { method: "POST" });
+                            await loadResults(code);
+                        } catch (error) {
+                            alert(`Could not write feedback: ${error.message}`);
+                            regen.disabled = false;
+                            regen.textContent = regenLabel;
+                        }
+                    });
+                    card.appendChild(regen);
+
+                    const view = makeButton("View answers", "btn-secondary", () => {
+                        if (panel.hidden || panel.querySelector(".feedback-edit")) {
+                            renderFeedbackDetail(submission, panel);
+                            panel.hidden = false;
+                            view.textContent = "Hide answers";
+                        } else {
+                            panel.hidden = true;
+                            view.textContent = "View answers";
+                        }
+                    });
+                    card.appendChild(view);
+                }
+
+                if (hasAttempt) {
+                    const del = makeButton("Delete Attempt", "delete-attempt-button", async () => {
+                        if (!confirm(`Permanently delete ${submission.studentName}'s attempt?\n\nThis deletes their answers and feedback. This cannot be undone.`)) return;
+                        del.disabled = true;
+                        try {
+                            await api(base, { method: "DELETE" });
+                            await loadResults(code);
+                        } catch (error) {
+                            alert(`Could not delete attempt: ${error.message}`);
+                            del.disabled = false;
+                        }
+                    });
+                    card.appendChild(del);
+                }
+
+                card.appendChild(panel);
+                container.appendChild(card);
+            });
+        }
+
         async function loadResults(code) {
             const container = $("resultsList");
         
@@ -1840,6 +2295,12 @@ function renderProctoringReport(events, container) {
                 const data = await api(
                     `/api/tests/${encodeURIComponent(code)}/results`
                 );
+
+                // Feedback assessments have no scores, recordings or proctoring.
+                if (data.testType === "FEEDBACK") {
+                    renderFeedbackResults(data, container, code);
+                    return;
+                }
         
                 // Load recording information.
                 // The video files themselves are loaded only when Play is clicked.
@@ -2239,6 +2700,7 @@ function renderProctoringReport(events, container) {
         resetAttemptInputs();
         resetReadingMaterialInput();
         resetAllowedTabs();
+        resetFeedbackSettings();
 
         if ($("testName")) {
             $("testName").value = "";
@@ -2248,9 +2710,7 @@ function renderProctoringReport(events, container) {
             $("createHeading").textContent = "Create a New Test";
         }
 
-        if ($("createTest")) {
-            $("createTest").textContent = "Create Test";
-        }
+        setTestType("GRADED");
 
         showMessage("createdTest", "");
 
@@ -2286,6 +2746,13 @@ function renderProctoringReport(events, container) {
             $("maxAttempts").min = 1;
             $("maxAttempts").max = MAX_ATTEMPTS_LIMIT;
         }
+
+        // Graded exam or feedback assessment.
+        document.querySelectorAll('input[name="testType"]').forEach((radio) => {
+            radio.addEventListener("change", () => {
+                if (radio.checked) setTestType(radio.value);
+            });
+        });
 
         // Add-question buttons.
         for (const [category, config] of Object.entries(categories)) {

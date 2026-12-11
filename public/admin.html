@@ -94,7 +94,7 @@
             <section class="builder-card">
                 <div class="card-head">
                     <span class="step">1</span>
-                    <h3>Name your test</h3>
+                    <h3>Name and type</h3>
                 </div>
 
                 <label class="field-label" for="testName">
@@ -102,6 +102,35 @@
                 </label>
                 <input id="testName" class="text-input" type="text" maxlength="255"
                     placeholder="e.g. Unit 3 Biology Oral Exam">
+
+                <fieldset class="type-choice">
+                    <legend class="field-label">What kind of test is this?</legend>
+
+                    <label class="type-card">
+                        <input type="radio" name="testType" value="GRADED" checked>
+                        <span class="type-text">
+                            <span class="type-title">Graded exam</span>
+                            <span class="type-desc">Scores each answer. Uses the Chrome extension, camera recording and tab monitoring.</span>
+                        </span>
+                    </label>
+
+                    <label class="type-card">
+                        <input type="radio" name="testType" value="FEEDBACK">
+                        <span class="type-text">
+                            <span class="type-title">Feedback assessment</span>
+                            <span class="type-desc">No scores. Students get written feedback and examples of strong answers.</span>
+                        </span>
+                    </label>
+                </fieldset>
+
+                <p id="typeLockedNote" class="setting-help" hidden>
+                    Students have already taken this test, so its type can't be changed.
+                </p>
+
+                <p class="feedback-only no-proctor-note">
+                    No camera, recording, Chrome extension or website monitoring for this test.
+                    Students just need the code.
+                </p>
             </section>
 
             <!-- STEP 2 -->
@@ -111,9 +140,13 @@
                     <h3>Add questions</h3>
                 </div>
 
-                <p class="card-help">
+                <p class="card-help graded-only">
                     The type tells the AI how to grade and when to ask a follow-up question.
                     You can mix types. Students get the questions in random order.
+                </p>
+                <p class="card-help feedback-only">
+                    For each question you can add an example of a strong answer. The AI compares
+                    the student's answer with it, and you can choose to show it to students afterwards.
                 </p>
 
                 <div class="qtype qtype-objective">
@@ -130,8 +163,13 @@
                             rows="2" maxlength="1000"
                             placeholder="Type a question, e.g. What organelle produces most of a cell's energy?"></textarea>
 
+                        <label class="sr-only feedback-only" for="objectiveExample">Example of a strong answer</label>
+                        <textarea id="objectiveExample" class="admin-question-text example-input feedback-only"
+                            rows="2" maxlength="2000"
+                            placeholder="Example of a strong answer (optional). A strong answer, e.g. The mitochondria. It releases energy from glucose."></textarea>
+
                         <div class="q-composer-row">
-                            <label class="mini-field" for="objectivePoints">
+                            <label class="mini-field graded-only" for="objectivePoints">
                                 Points
                                 <input type="number" id="objectivePoints" min="1" max="100" value="10">
                             </label>
@@ -160,8 +198,13 @@
                             rows="2" maxlength="1000"
                             placeholder="Type a question, e.g. Is a virus alive? Explain your answer."></textarea>
 
+                        <label class="sr-only feedback-only" for="semiExample">Example of a strong answer</label>
+                        <textarea id="semiExample" class="admin-question-text example-input feedback-only"
+                            rows="2" maxlength="2000"
+                            placeholder="Example of a strong answer (optional). A strong answer, including the reasoning you would expect."></textarea>
+
                         <div class="q-composer-row">
-                            <label class="mini-field" for="semiPoints">
+                            <label class="mini-field graded-only" for="semiPoints">
                                 Points
                                 <input type="number" id="semiPoints" min="1" max="100" value="10">
                             </label>
@@ -190,8 +233,13 @@
                             rows="2" maxlength="1000"
                             placeholder="Type a question, e.g. Which invention changed daily life the most, and why?"></textarea>
 
+                        <label class="sr-only feedback-only" for="qualitativeExample">Example of a strong answer</label>
+                        <textarea id="qualitativeExample" class="admin-question-text example-input feedback-only"
+                            rows="2" maxlength="2000"
+                            placeholder="Example of a strong answer (optional). What a thoughtful answer would cover."></textarea>
+
                         <div class="q-composer-row">
-                            <label class="mini-field" for="qualitativePoints">
+                            <label class="mini-field graded-only" for="qualitativePoints">
                                 Points
                                 <input type="number" id="qualitativePoints" min="1" max="100" value="10">
                             </label>
@@ -211,12 +259,20 @@
             <section class="builder-card">
                 <div class="card-head">
                     <span class="step">3</span>
-                    <h3>Grading instructions for the AI <span class="optional">(optional)</span></h3>
+                    <h3>
+                        <span class="graded-only">Grading instructions for the AI</span>
+                        <span class="feedback-only">Learning goals</span>
+                        <span class="optional">(optional)</span>
+                    </h3>
                 </div>
 
-                <p class="card-help">
+                <p class="card-help graded-only">
                     Tell the AI what a good answer must include, what to accept and what to ignore.
                     Students never see this.
+                </p>
+                <p class="card-help feedback-only">
+                    What should students understand? The AI organises its feedback around these goals.
+                    Students never see this text.
                 </p>
 
                 <label class="sr-only" for="grading_guidelines">Grading instructions</label>
@@ -261,6 +317,48 @@
                         </div>
                     </div>
 
+                    <div class="setting feedback-only">
+                        <span class="setting-title">When do students see feedback?</span>
+                        <label class="radio-line">
+                            <input type="radio" name="feedbackRelease" value="IMMEDIATE">
+                            Right away
+                        </label>
+                        <label class="radio-line">
+                            <input type="radio" name="feedbackRelease" value="REVIEW" checked>
+                            After I review it
+                        </label>
+                    </div>
+
+                    <div class="setting feedback-only">
+                        <label class="toggle">
+                            <input type="checkbox" id="showExamples" checked>
+                            <span>Show example answers</span>
+                        </label>
+                        <p class="setting-help">Show your example answers in each student's feedback.</p>
+                    </div>
+
+                    <div class="setting feedback-only">
+                        <span class="setting-title">Feedback style</span>
+                        <label class="mini-field" for="feedbackLevel">
+                            Student level
+                            <select id="feedbackLevel">
+                                <option value="">Not set</option>
+                                <option value="elementary">Elementary school</option>
+                                <option value="middle">Middle school</option>
+                                <option value="high">High school</option>
+                                <option value="college">College</option>
+                            </select>
+                        </label>
+                        <label class="mini-field" for="feedbackTone">
+                            Tone
+                            <select id="feedbackTone">
+                                <option value="encouraging">Encouraging</option>
+                                <option value="direct">Clear and direct</option>
+                                <option value="neutral">Neutral</option>
+                            </select>
+                        </label>
+                    </div>
+
                     <div class="setting">
                         <span class="setting-title">Reading material</span>
                         <p class="setting-help">A PDF students can read during the test.</p>
@@ -271,8 +369,8 @@
                 </div>
             </section>
 
-            <!-- STEP 5 -->
-            <section class="builder-card">
+            <!-- STEP 5 (graded exams only) -->
+            <section class="builder-card graded-only">
                 <div class="card-head">
                     <span class="step">5</span>
                     <h3>Approved websites <span class="optional">(optional)</span></h3>
