@@ -74,14 +74,10 @@ const databaseNameInput =
 const databaseUserInput =
     document.getElementById("databaseUser");
 
-const databasePasswordInput =
-    document.getElementById("databasePassword");
 
 const testDatabaseButton =
     document.getElementById("testDatabaseConnection");
 
-const saveDatabaseButton =
-    document.getElementById("saveDatabaseSettings");
 
 const databaseStatus =
     document.getElementById("databaseStatus");
@@ -461,55 +457,16 @@ function updateDatabaseStatus(message, success = null) {
 }
 
 
-// ==========================================
-// VALIDATE DATABASE SETTINGS
-// ==========================================
-
-function validateDatabaseSettings() {
-
-    if (!schoolNameInput.value.trim()) {
-        updateDatabaseStatus("Please enter your college name.", false);
-        return false;
-    }
-
-    if (!databaseHostInput.value.trim()) {
-        updateDatabaseStatus("Please enter your database host.", false);
-        return false;
-    }
-
-    if (!databaseNameInput.value.trim()) {
-        updateDatabaseStatus("Please enter your database name.", false);
-        return false;
-    }
-
-    if (!databaseUserInput.value.trim()) {
-        updateDatabaseStatus("Please enter your database username.", false);
-        return false;
-    }
-
-    if (!databasePasswordInput.value.trim() &&
-        !databaseHasSavedPassword) {
-
-        updateDatabaseStatus("Please enter your database password.", false);
-        return false;
-    }
-
-    return true;
-}
-
 
 // ==========================================
-// LOAD SAVED DATABASE SETTINGS
+// LOAD CURRENT DATABASE SETTINGS
 // ==========================================
 
 async function loadDatabaseSettings() {
-
     try {
-
         updateDatabaseStatus("Loading database settings...");
 
         const response = await databaseSettingsFetch();
-
         const result = await response.json();
 
         if (!response.ok) {
@@ -517,7 +474,7 @@ async function loadDatabaseSettings() {
         }
 
         if (!result.configured) {
-            updateDatabaseStatus("No database has been configured yet.");
+            updateDatabaseStatus("No database connection is configured.", false);
             return;
         }
 
@@ -528,18 +485,12 @@ async function loadDatabaseSettings() {
         databaseNameInput.value = result.databaseName || "";
         databaseUserInput.value = result.databaseUser || "";
 
-        // Never retrieve the saved database password.
-        databasePasswordInput.value = "";
-
-        databaseHasSavedPassword = result.hasPassword === true;
-
         updateDatabaseStatus(
-            "Saved database settings loaded. Your password is protected.",
+            `Connected database information loaded. Configuration source: ${result.source}.`,
             true
         );
 
     } catch (error) {
-
         console.error("Database settings error:", error);
 
         updateDatabaseStatus(
@@ -551,32 +502,17 @@ async function loadDatabaseSettings() {
 
 
 // ==========================================
-// TEST DATABASE CONNECTION
+// TEST CURRENT DATABASE CONNECTION
 // ==========================================
 
 async function testDatabaseConnection() {
-
-    if (!validateDatabaseSettings()) {
-        return;
-    }
-
     try {
-
         testDatabaseButton.disabled = true;
 
-        updateDatabaseStatus("Testing database connection...");
+        updateDatabaseStatus("Testing current database connection...");
 
         const response = await databaseSettingsFetch("/test", {
-            method: "POST",
-
-            body: JSON.stringify({
-                databaseType: databaseTypeSelect.value,
-                databaseHost: databaseHostInput.value.trim(),
-                databasePort: Number(databasePortInput.value),
-                databaseName: databaseNameInput.value.trim(),
-                databaseUser: databaseUserInput.value.trim(),
-                databasePassword: databasePasswordInput.value
-            })
+            method: "POST"
         });
 
         const result = await response.json();
@@ -591,82 +527,17 @@ async function testDatabaseConnection() {
         );
 
     } catch (error) {
-
         console.error("Database connection error:", error);
 
         updateDatabaseStatus(
-            error.message || "Unable to connect to the database.",
+            error.message || "Unable to verify the database connection.",
             false
         );
 
     } finally {
-
         testDatabaseButton.disabled = false;
     }
 }
-
-
-// ==========================================
-// SAVE DATABASE SETTINGS
-// ==========================================
-
-async function saveDatabaseSettings() {
-
-    if (!validateDatabaseSettings()) {
-        return;
-    }
-
-    try {
-
-        saveDatabaseButton.disabled = true;
-
-        updateDatabaseStatus("Saving database settings...");
-
-        const response = await databaseSettingsFetch("", {
-            method: "POST",
-
-            body: JSON.stringify({
-                schoolName: schoolNameInput.value.trim(),
-                databaseType: databaseTypeSelect.value,
-                databaseHost: databaseHostInput.value.trim(),
-                databasePort: Number(databasePortInput.value),
-                databaseName: databaseNameInput.value.trim(),
-                databaseUser: databaseUserInput.value.trim(),
-                databasePassword: databasePasswordInput.value
-            })
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-            throw new Error(result.error || "Could not save database settings.");
-        }
-
-        databasePasswordInput.value = "";
-        databaseHasSavedPassword = true;
-
-        updateDatabaseStatus(
-            result.message || "Database settings saved successfully!",
-            true
-        );
-
-    } catch (error) {
-
-        console.error("Save database settings error:", error);
-
-        updateDatabaseStatus(
-            error.message || "Unable to save database settings.",
-            false
-        );
-
-    } finally {
-
-        saveDatabaseButton.disabled = false;
-    }
-}
-
-
-// ==========================================
 
 // ==========================================
 // SCHOOL EMAIL SETTINGS
@@ -786,10 +657,7 @@ testDatabaseButton.addEventListener(
     testDatabaseConnection
 );
 
-saveDatabaseButton.addEventListener(
-    "click",
-    saveDatabaseSettings
-);
+
 
 testEmailButton.addEventListener("click", testEmailConnection);
 saveEmailButton.addEventListener("click", saveEmailSettings);

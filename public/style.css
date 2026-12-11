@@ -1,262 +1,604 @@
 
+/* =========================================================
+   AINT - SHARED STYLESHEET
+   Used by student, admin, setup, and settings pages.
+   ========================================================= */
+
+/* ---------- GLOBAL ---------- */
+
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap');
+
 * {
     box-sizing: border-box;
 }
 
-html, body {
+html,
+body {
+    width: 100%;
+    min-height: 100%;
     margin: 0;
     padding: 0;
-    width: 100%;
 }
 
 body {
-
     display: flex;
     flex-direction: column;
-    min-height: 100vh; /* body must be at least as tall as the screen */
-    background-color: #f5f3ed;
-    
+    min-height: 100vh;
+    background: #f5f3ed;
+    color: #2f2f2f;
+    font-family: Arial, sans-serif;
+    line-height: 1.6;
 }
+
+[hidden] {
+    display: none !important;
+}
+
+img,
+iframe {
+    max-width: 100%;
+}
+
+a {
+    color: #287f77;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 3px solid rgba(47, 158, 148, 0.35);
+    outline-offset: 2px;
+}
+
+/* ---------- HEADER AND NAVIGATION ---------- */
 
 header {
-    width: 100%;
-    height: 55px;
-    border: 2px solid #4db6ac;
-    background-color: #fb801cb3;
-    color: white;
-    font-size: 20px;
-    font-family: "Bebas Neue", sans-serif;
-    font-weight: 400;
-    font-style: normal;
-    word-spacing: 5px;
     display: flex;
-    justify-content: center;
     align-items: center;
-
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 65px;
+    padding: 8px 20px;
+    border: 2px solid #4db6ac;
+    background: #fb801c;
+    color: white;
 }
 
+header h1 {
+    flex: 1;
+    margin: 0;
+    text-align: center;
+    font-family: "Bebas Neue", sans-serif;
+    font-size: clamp(21px, 3vw, 34px);
+    font-weight: 400;
+    line-height: 1.15;
+    letter-spacing: 1px;
+}
 
-/* =========================
-   MAIN AREA
-   ========================= */
+.page-button {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    margin: 0;
+    padding: 7px 15px;
+    border: 2px solid #2f9e94;
+    border-radius: 9px;
+    background: #4db6ac;
+    color: white;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    letter-spacing: 1px;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.2s ease;
+}
 
+.page-button:hover {
+    background: #3f9a90;
+}
 
-   .main-container {
+/* ---------- PAGE LAYOUT ---------- */
+
+.main-container,
+.container {
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+.main-container {
     display: flex;
     flex-direction: column;
     align-items: center;
-    width: 100%;
-    max-width: 1100px;
-    padding: 10px 20px;
-    margin: 0 auto;
 }
 
-/* Row containing the inputs, avatar, and controls */
+.container {
+    max-width: 900px;
+}
+
 .center-screen {
     display: flex;
-    flex-direction: row;
     align-items: center;
     justify-content: center;
     gap: 20px;
     width: 100%;
 }
-.main-container,
-.button-group {
-    flex-shrink: 0;
-}
-footer {
-    text-align: center;
-    padding: 15px 0;
-    background-color: #4db6ac;
-    color: white;
-    font-size: 14px;
-    margin-top: auto;
-    height: 10%;
+
+.section,
+.setup-box {
     width: 100%;
-
+    margin: 0 0 22px;
+    padding: 26px;
+    border: 2px solid #4db6ac;
+    border-radius: 16px;
+    background: white;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
 }
-/* =========================
-   CONTROLS
-   ========================= */
 
-   .exam-info {
+.section h2,
+.setup-box h2 {
+    margin-top: 0;
+    color: #3f9a90;
+    text-align: center;
+}
+
+.description {
+    color: #64716f;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+footer {
+    width: 100%;
+    margin-top: auto;
+    padding: 14px;
+    background: #4db6ac;
+    color: white;
+    text-align: center;
+    font-size: 14px;
+}
+
+/* ---------- FORMS AND INPUTS ---------- */
+
+label {
+    display: block;
+    margin: 16px 0 7px;
+    color: #2f2f2f;
+    font-weight: bold;
+}
+
+input,
+select,
+textarea {
+    max-width: 100%;
+    font-family: Arial, sans-serif;
+    font-size: 15px;
+}
+
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid #a8cbc6;
+    border-radius: 8px;
+    background: white;
+    color: #2f2f2f;
+}
+
+textarea {
+    min-height: 90px;
+    resize: vertical;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: #3f9a90;
+    outline: 2px solid rgba(77, 182, 172, 0.18);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+    width: auto;
+    accent-color: #3f9a90;
+}
+
+input[type="checkbox"] {
+    min-width: 18px;
+    min-height: 18px;
+}
+
+/* ---------- BUTTONS ---------- */
+
+button {
+    margin: 8px 5px;
+    padding: 10px 16px;
+    border: 2px solid #2f9e94;
+    border-radius: 9px;
+    background: #4db6ac;
+    color: white;
+    font-family: Arial, sans-serif;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, opacity 0.2s ease;
+}
+
+button:hover:not(:disabled) {
+    background: #3f9a90;
+}
+
+button:active:not(:disabled) {
+    background: #fb801c;
+}
+
+button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.primary-button {
+    background: #4db6ac;
+    color: white;
+}
+
+.secondary-button {
+    background: #e0f2f1;
+    color: #2f2f2f;
+}
+
+.secondary-button:hover:not(:disabled) {
+    background: #cce9e5;
+}
+
+.buttons,
+.button-group {
     display: flex;
-    flex-direction: column;  
-    align-items: center;      
-    gap: 10px;                
-    width: 60%;
-    max-width: 200px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+/* ---------- SETTINGS PROVIDER OPTIONS ---------- */
+
+.provider-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 18px;
+}
+
+.provider-option {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid #4db6ac;
+    border-radius: 10px;
+    background: #e0f2f1;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.provider-option:hover {
+    background: #d4eeeb;
+}
+
+.provider-option input {
+    width: auto;
+    margin-right: 8px;
+}
+
+.provider-option label {
+    display: inline;
+    color: #287f77;
+    cursor: pointer;
+}
+
+.provider-option p {
+    margin-bottom: 0;
+    color: #64716f;
+    font-size: 13px;
+}
+
+.status,
+.setup-status,
+.email-status {
+    margin-top: 15px;
+    padding: 12px;
+    border-left: 5px solid #fb801c;
+    border-radius: 8px;
+    background: #e0f2f1;
+    color: #465653;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+/* ---------- STUDENT EXAM INFORMATION ---------- */
+
+.exam-info {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    max-width: 260px;
     margin: 10px auto;
 }
+
+.exam-info input:not([type="checkbox"]) {
+    width: 100%;
+}
+
+.exam-info input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+    margin: 2px 0 0;
+    padding: 0;
+}
+
 .proctored-info {
     margin: 0;
     font-size: 15px;
     line-height: 1.4;
 }
 
-.exam-info input {
-    width: 90%;              
-    padding: 10px;
-    box-sizing: border-box;   
-    font-size: 1rem;
-}
-.exam-info input[type="checkbox"] {
-    width: 18px;
-    height: 18px;
-    min-width: 18px;
-    padding: 0;
-    margin: 2px 0 0;
-    accent-color: #4db6ac;
-}
-
-.test-code {
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    text-align: center;
-}
 .consent {
     display: flex;
     align-items: flex-start;
     gap: 8px;
     width: 100%;
+    color: #2f2f2f;
+    font-family: Arial, sans-serif;
     font-size: 13px;
     line-height: 1.4;
-    font-family: Arial, sans-serif;
-    color: #2f2f2f;
     cursor: pointer;
 }
 
+.test-code {
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
 .student-name {
-    font-size: 18px;
+    width: 100%;
+    max-width: 260px;
+    padding: 9px 10px;
     font-family: Arial, sans-serif;
-    padding: 8px 10px;
-    width: 100px;
-    box-sizing: border-box;
+    font-size: 16px;
 }
-.test-controls{
+
+.test-controls {
     display: flex;
-    flex-direction: column; 
+    flex-direction: column;
     align-items: center;
+    gap: 8px;
 }
+
 .timer {
-    width: 50px;
-    height: 50px;
-    min-width: 50px;
-    padding: 10px;
     display: flex;
+    flex: 0 0 54px;
     align-items: center;
     justify-content: center;
-    box-sizing: border-box;
-    flex-shrink: 0;
-    border-radius: 50%;
-    font-size: 20px;
-    font-family: Arial, sans-serif;
-    border: 2px solid #4db6ac;
-    background-color: #fb801c76;
+    width: 54px;
+    height: 54px;
     margin: 6px;
-    margin-bottom: 30%;
-    
+    padding: 8px;
+    border: 2px solid #4db6ac;
+    border-radius: 50%;
+    background: #fb801c76;
+    font-family: Arial, sans-serif;
+    font-size: 18px;
 }
-    
 
 .start {
-    min-width: 100px;
-    max-height: 50px;
-    font-family: "Bebas Neue", sans-serif;
-    font-weight: 400;
     display: flex;
-    font-size: 20px;
-    justify-content: center;
     align-items: center;
-    padding: 5px;
+    justify-content: center;
+    min-width: 105px;
+    min-height: 44px;
+    padding: 7px 14px;
+    font-family: "Bebas Neue", sans-serif;
+    font-size: 21px;
 }
+
+/* ---------- AI AVATAR ---------- */
+
+.avatar-container {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: 650px;
+    height: 400px;
+    margin: 20px auto;
+    border: 2px solid #4db6ac;
+    border-radius: 16px;
+    background: #111;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+    overflow: visible;
+    transition: width 0.3s ease, height 0.3s ease;
+}
+
+#ai-avatar {
+    display: block;
+    width: 90%;
+    height: 90%;
+    object-fit: contain;
+    object-position: center;
+    transition: opacity 0.05s ease-in-out;
+}
+
+.avatar-container.has-question-image #ai-avatar {
+    visibility: hidden;
+}
+
+.avatar-container.avatar-container-large {
+    width: min(85vw, 650px);
+    max-width: 100%;
+    height: min(65vh, 550px);
+    margin: 5px auto;
+}
+
+/* ---------- QUESTION DISPLAY ---------- */
+
+.question-output {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 15px;
+    width: 100%;
+    max-width: 850px;
+    min-height: 60px;
+    margin: 10px auto;
+    padding: 12px;
+    border: 2px solid #4db6ac;
+    border-radius: 16px;
+    background: #e0f2f1;
+    color: #2f2f2f;
+    font-family: Arial, sans-serif;
+    font-size: 18px;
+}
+
+.question-output .question-text {
+    flex: 1;
+    margin: 0;
+    padding: 0 10px;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
 .replay-btn {
     display: inline-flex;
+    flex: 0 0 44px;
     align-items: center;
     justify-content: center;
     width: 44px;
     height: 44px;
     margin: 6px auto;
-    background: #6db5a9;
-    color: #fff;
+    padding: 8px;
     border: none;
     border-radius: 50%;
+    background: #6db5a9;
+    color: white;
     cursor: pointer;
-  }
-  .replay-btn svg {
-    width: 26px;           /* fixed size, so the icon can't shrink or grow */
-    height: 26px;
+}
+
+.replay-btn svg {
+    display: block;
     flex-shrink: 0;
-    display: block;
-  }
-  .replay-btn:hover:not(:disabled) { filter: brightness(0.92); }
-  .replay-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    width: 26px;
+    height: 26px;
+}
 
-/* =========================
-   AVATAR
-   ========================= */
-.avatar-container {
+.replay-btn:hover:not(:disabled) {
+    filter: brightness(0.92);
+}
+
+.replay-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* ---------- QUESTION IMAGES ---------- */
+
+.question-image-container {
     position: relative;
-    width: 100%;
-    height: 400px;              /* gives the image something to fill */
-    margin: 20px auto;
-    background-color: #111111;
-    border: 2px solid #4db6ac;
-    border-radius: 16px;
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
-    overflow: hidden;           /* keeps the picture inside the rounded corners */
-
-    display: flex;
-    justify-content: center;
+    display: none;
+    flex: 0 1 auto;
     align-items: center;
+    justify-content: center;
+    width: min(350px, 90vw);
+    height: 250px;
+    min-width: 150px;
+    min-height: 100px;
+    max-width: 100%;
+    max-height: 85vh;
+    margin: 20px auto;
+    padding: 5px;
+    overflow: auto;
+    resize: both;
+    border: 2px solid #4db6ac;
+    border-radius: 10px;
+    background: #111;
+    z-index: 20;
 }
 
-#ai-avatar {
-    width: 90%;
-    height: 90%;
-    object-fit: contain;
-    object-position: center;
-    display: block;
-}
-
-
-
-
-/* =========================
-   QUESTION
-   ========================= */
-
-   .question-output {
+.question-image-container.show-image {
     display: flex;
-    flex-direction: row; 
+}
+
+.question-image-container #question-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    object-fit: contain;
+    background: transparent;
+}
+
+/* ---------- STUDENT RESPONSE ---------- */
+
+.response-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     width: 100%;
     max-width: 850px;
-    min-height: 60px;          /* was mx-height: 60px */
-    background-color: #e0f2f1;
+    margin: 8px auto;
+    padding: 12px;
     border: 2px solid #4db6ac;
     border-radius: 16px;
+    background: #e0f2f1;
+}
+
+.response-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+}
+
+.response-container .response {
+    width: 100%;
+    min-height: 60px;
     padding: 10px;
-    margin: 5 auto 10px;
-    font-size: 18px;
     font-family: Arial, sans-serif;
-    color: #2f2f2f;
-    align-items: flex;      /* vertically center the contents */
-    gap: 20px;                /* space between the items in the row */
+    font-size: 16px;
 }
 
-.question-output .question-text {
-    margin: 0;
-    padding: 0 20px;          /* space away from the replay button */
-    text-align: center;       /* question text in the middle */
+.word-count {
+    margin: 4px 0 8px;
+    text-align: right;
+    font-size: 0.85rem;
+    opacity: 0.7;
 }
 
+.evaluation {
+    width: 100%;
+    margin-top: 10px;
+    text-align: center;
+}
+
+/* ---------- EXAM INSTRUCTIONS ---------- */
 
 .exam-setup-instructions {
-    background: #f4f7fb;
+    margin: 20px 0;
+    padding: 20px;
     border: 1px solid #cbd5e1;
     border-radius: 10px;
-    padding: 20px;
-    margin: 20px 0;
+    background: #f4f7fb;
     color: #263445;
 }
 
@@ -279,248 +621,212 @@ footer {
 }
 
 .setup-warning {
-    background: #fff3cd;
-    border-left: 4px solid #d69e36;
     padding: 12px;
+    border-left: 4px solid #d69e36;
     border-radius: 5px;
+    background: #fff3cd;
     font-weight: bold;
 }
 
+/* ---------- ADMIN SCREENS ---------- */
 
-/* =========================
-   BUTTONS
-   ========================= */
-
-button{
-    border: 2px solid #2f9e94;
-    border-radius: 10px;
-    background-color: #4db6ac;
-    color: #ffffff;
-    padding: 10px 10px;
-    font-size: 16px;
-    font-family: Arial, sans-serif;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-    margin: 10px;
-    text-decoration: none;
+#adminLogin,
+#adminPanel,
+#adminMenu,
+#testsScreen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
 }
-.page-button{
-    border: 2px solid #2f9e94;
-    border-radius: 10px;
-    background-color: #4db6ac;
-    color: #ffffff;
+
+#testsScreen {
+    margin: 10px auto;
+}
+
+#createScreen {
+    width: 100%;
+    margin: 0 auto;
     padding: 10px 20px;
-    font-size: 16px;
-    font-family: Arial, sans-serif;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-    margin: 40px;
-    text-decoration: none;
-    letter-spacing: 2px;
 }
 
-button:hover {
-    background-color: #3f9a90;
-}
-
-button:active {
-    background-color: #fb801cb3;
-}
-
-
-.response-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-
-    width: 100%;
-    max-width: 850px;
-    margin: 6px auto;
-    padding: 10px;
-
-    background-color: #e0f2f1;
-    border: 2px solid #4db6ac;
-    border-radius: 16px;
-}
-.response-row {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-}
-.response-container .response {
-    width: 100%;
-    min-height: 60px;
-    padding: 10px;
-    font-family: Arial, sans-serif;
-    font-size: 16px;
-}
-
-.word-count {
-    text-align: right;
-    font-size: 0.85rem;
-    opacity: 0.7;
-    margin: 4px 0 8px;
-}
-.evaluation {
-    width: 100%;
-    text-align: center;
-    margin-top: 10px;
-}
-.avatar-container { position: relative; }
-
-/* #question-image {
-    display: block;
-    width: 100%;
-    max-height: 100%;
-    object-fit: contain;
-} */
-
-.avatar-container {
-    position: relative;
-    overflow: visible;
-}
-
-/* Hide the avatar when a question has an image */
-.avatar-container.has-question-image #ai-avatar {
-    visibility: hidden;
-}
-
-/* Make the question image cover the entire avatar area */
-/* #question-image {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    z-index: 10;
-    background-color: #000;
-} */
-/* .question-image-container {
-    position: relative;
-    resize: both;
-    overflow: auto;
-
-    width: 350px;
-    height: 250px;
-
-    min-width: 150px;
-    min-height: 100px;
-
-    max-width: none;
-    max-height: none;
-
-    border: 2px solid #4db6ac;
-    border-radius: 10px;
-    padding: 5px;
-    box-sizing: border-box;
-
-    background-color: #000;
-    z-index: 20;
-} */
-
-/* .question-image-container img {
-    position: static;
-    display: block;
-
-    width: 100%;
-    height: 100%;
-
-    max-width: none;
-    max-height: none;
-
-    object-fit: contain;
-} */
-
-/* ADMIN SPECIFIC */
-#adminLogin {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-#adminPanel, #adminMenu{
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-#testsScreen{
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    margin:10px auto;
-}
-#createScreen{
-    margin-left: 20px;
-}
 .add_question_container {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
     gap: 20px;
+    width: 100%;
     max-width: 1000px;
     margin: 30px auto;
-    align-items: start;
 }
 
 .question-card {
-    border: 2px solid #ddd;
-    border-radius: 12px;
-    padding: 5px;
-    min-height: 200px;
-
     display: flex;
     flex-direction: column;
     align-items: center;
+    min-width: 0;
+    min-height: 200px;
+    padding: 14px;
+    border: 2px solid #d8e4e2;
+    border-radius: 12px;
+    background: white;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
     text-align: center;
-
-    background-color: white;
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
 }
 
 .question-type {
-    font-size: 24px;
-    font-weight: bold;
     margin-bottom: 15px;
+    font-size: 22px;
+    font-weight: bold;
 }
 
 .question-card p {
-    color: #555;
     flex-grow: 1;
+    color: #555;
 }
 
 .add_question {
-    padding: 1px 20px;
+    padding: 8px 18px;
     border: none;
     border-radius: 8px;
-    background-color: #4db6ac;
+    background: #4db6ac;
     color: white;
-    font-size: 16px;
+    font-size: 15px;
     cursor: pointer;
-}
-p2{
-    display: flex;
-    width: 30px;
-    font-size: 10px;
-    color: #555;
-    margin: 2px;
-}
-[hidden] {
-    display: none !important;
 }
 
 .add_question:hover {
-    background-color: #3f9a90;
+    background: #3f9a90;
 }
-#ai-avatar {
-    transition: opacity 0.05s ease-in-out;
+
+.score-label {
+    display: flex;
+    width: 30px;
+    margin: 2px;
+    color: #555;
+    font-size: 10px;
 }
-.proctoring-summary {
-    padding: 12px;
+
+/* ---------- ADMIN LISTS AND EDITORS ---------- */
+
+.admin-list-item,
+.test-card,
+.result-card,
+.question-editor,
+.guideline-item,
+.recording-item {
+    width: 100%;
+    min-width: 0;
     margin: 12px 0;
-    background: #f1f3f5;
+    padding: 16px;
+    border: 1px solid #d8e4e2;
+    border-radius: 10px;
+    background: white;
+    overflow-wrap: anywhere;
+}
+
+.admin-list-item,
+.test-card {
+    border-left: 5px solid #4db6ac;
+}
+
+.admin-question-text {
+    overflow-wrap: anywhere;
+}
+
+.edit-question,
+.remove-question,
+.remove-guideline,
+.remove-website,
+.delete-test {
+    margin: 5px;
+}
+
+.clearQuestion {
+    margin: 5px;
+}
+
+.guidelines-empty {
+    color: #64716f;
+    font-style: italic;
+}
+
+/* ---------- RESULTS ---------- */
+
+#resultsList {
+    width: calc(100% - 40px);
+    max-width: 1050px;
+    margin: 25px auto 40px;
+    padding: 22px;
+    border: 2px solid #4db6ac;
+    border-radius: 16px;
+    background: white;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    text-align: left;
+}
+
+.result-card {
+    margin: 22px 0;
+    padding: 20px;
+    border-left: 5px solid #4db6ac;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.05);
+}
+
+.result-card > h4:first-child {
+    margin-top: 0;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #e5eeec;
+    font-size: 19px;
+}
+
+.result-card .result-question {
+    margin-bottom: 10px;
+    padding: 14px 0;
+    border-bottom: 1px solid #e5e5e5;
+}
+
+.result-card > h4:not(:first-child) {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid #e5e5e5;
+}
+
+.result-date,
+.student-response {
+    overflow-wrap: anywhere;
+}
+
+.result-card .proctoring-report {
+    margin: 18px 0;
+    padding: 14px;
+    border: 1px solid #dce9e6;
     border-radius: 8px;
+    background: #f5f9f8;
+    color: #2f2f2f;
+    font-weight: 400;
+}
+
+.delete-attempt-button {
+    margin: 12px 0;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 6px;
+    background: #c62828;
+    color: white;
+    font-weight: bold;
+}
+
+.delete-attempt-button:hover:not(:disabled) {
+    background: #a51f1f;
+}
+
+/* ---------- PROCTORING REPORTS ---------- */
+
+.proctoring-summary {
+    margin: 12px 0;
+    padding: 12px;
+    border-radius: 8px;
+    background: #f1f3f5;
     font-weight: bold;
 }
 
@@ -534,11 +840,11 @@ p2{
 }
 
 .proctoring-event {
-    padding: 12px;
     margin: 8px 0;
+    padding: 12px;
     border: 1px solid #ddd;
     border-radius: 8px;
-    background: #fff;
+    background: white;
 }
 
 .proctoring-event.review {
@@ -580,314 +886,72 @@ p2{
     font-style: italic;
 }
 
-/* Overall results container */
-#resultsList {
-    width: calc(100% - 40px);
-    max-width: 1050px;
-    margin: 25px auto 40px;
-    padding: 25px;
-    text-align: left;
-
-    background-color: #ffffff;
-    border: 2px solid #4db6ac;
-    border-radius: 16px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.10);
-}
-
-/* Individual student attempt */
-.result-card {
-    background: #ffffff;
-    border: 1px solid #d8e4e2;
-    border-left: 5px solid #4db6ac;
-    border-radius: 10px;
-
-    padding: 22px;
-    margin: 28px 0;
-
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.06);
-}
-
-/* Student name */
-.result-card > h4:first-child {
-    font-size: 19px;
-    margin-top: 0;
-    margin-bottom: 14px;
-    padding-bottom: 12px;
-    border-bottom: 2px solid #e5eeec;
-}
-
-/* Questions */
-.result-card .result-question {
-    border-bottom: 1px solid #e5e5e5;
-    padding: 14px 0;
-    margin-bottom: 10px;
-}
-
-/* Proctoring report */
-.result-card .proctoring-report {
-    background: #f5f9f8;
-    border: 1px solid #dce9e6;
-    color: #2f3b3f;
-    border-radius: 8px;
-    padding: 14px;
-    margin: 18px 0;
-}
-
-/* Recording section */
-.result-card > h4:not(:first-child) {
-    border-top: 1px solid #e5e5e5;
-    padding-top: 16px;
-    margin-top: 20px;
-}
-
-.delete-attempt-button {
-    background-color: #c62828;
-    color: white;
-    border: none;
-    border-radius: 6px;
-    padding: 10px 16px;
-    margin: 12px 0;
-    cursor: pointer;
-    font-weight: bold;
-}
-
-.delete-attempt-button:hover {
-    background-color: #a51f1f;
-}
-
-.delete-attempt-button:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
+/* ---------- EXTENSION NOTICE ---------- */
 
 .extension-notice {
+    margin: 20px 0;
+    padding: 16px;
     border: 1px solid #d6a84b;
     border-radius: 10px;
-    padding: 16px;
-    margin: 20px 0;
     background: #fff8e8;
     color: #333;
 }
 
 .extension-install-button {
     display: inline-block;
+    margin: 8px 0;
     padding: 10px 16px;
+    border-radius: 6px;
     background: #3f9a90;
     color: white;
     text-decoration: none;
-    border-radius: 6px;
-    margin: 8px 0;
 }
 
 #extensionStatus {
     font-weight: bold;
 }
 
-
-
-/* =========================
-   MOBILE
-   ========================= */
-   @media (min-width: 601px) and (max-width: 900px) {
-
-    header {
-        height: 50px;
-        font-size: 13px;
-        
-    }
-    .page-button{
-        height:35px;
-        max-width: 30%;
-        margin:5px;
-        padding:5px
-    }
-
-    .main-container {
-        width: 95%;
-        max-width: 800px;
-    }
-
-    .controls {
-        width: 95%;
-        max-width: 750px;
-    }
-
-    .avatar-container {
-        width: 380px;
-        height: 340px;
-        margin: 20px auto;
-    }
-
-    #ai-avatar {
-        width: 85%;
-        height: 85%;
-    }
-
-    .question-output {
-        width: 95%;
-        max-width: 750px;
-        font-size: 16px;
-    }
-
-    .button-group {
-        width: 95%;
-        max-width: 750px;
-        gap: 8px;
-    }
-
-    button {
-        font-size: 15px;
-        padding: 10px 15px;
-        margin: 8px;
-    }
-
-    .timer {
-        width: 30px;
-        height: 30px;
-        min-width: 30px;
-        font-size: 10px;
-    }
-
-    .start {
-        font-size: 25px;
-        min-width: 90px;
-    }
-
-    footer {
-        font-size: 13px;
-    }
-}
-
-@media (max-width: 600px) {
-
-    header {
-        padding: 5px;
-        font-size: 10px;
-        height: 45px;
-        word-spacing: 2px;
-    }
-
-    .main-container {
-        width: 100%;
-    }
-    .page-button{
-        height:35px;
-        max-width: 30%;
-        margin:5px;
-        padding:5px
-    }
-
-    .controls {
-        justify-content: center;
-    }
-
-    .avatar-container {
-        width: 100%;
-        height: 250px;
-    }
-
-    .question-output {
-        width: 100%;
-    }
-
-    .button-group {
-        grid-template-columns: 1fr;
-
-        width: 100%;
-        max-width: 300px;
-    }
-
-    .timer {
-        font-size: 10px;
-    }
-
-    button {
-        font-size: 10px;
-        /* padding: 10px 14px; */
-    }
-}
-
-/* Smoothly expand the AI avatar area */
-.avatar-container {
-    box-sizing: border-box;
-    transition: width 0.3s ease, height 0.3s ease;
-}
-
-/* Larger AI container after Start is clicked */
-.avatar-container.avatar-container-large {
-    width: min(85vw, 650px);
-    height: min(65vh, 550px);
-    max-width: 100%;
-    margin: 5px auto;
-}
-/* ==========================================
-   STUDENT READING MATERIAL - FULL WIDTH
-========================================== */
+/* ---------- READING MATERIAL ---------- */
 
 .reading-material-container {
     width: 95%;
     max-width: 1500px;
-    margin: 50px auto 40px auto;
-    padding: 30px;
-    background: white;
+    margin: 40px auto;
+    padding: 25px;
     border-radius: 12px;
-    box-sizing: border-box;
-    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+    background: white;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.1);
 }
 
 .reading-material-container h2 {
-    font-size: 28px;
     margin-bottom: 10px;
     text-align: center;
+    font-size: 26px;
 }
 
 .reading-material-container p {
-    font-size: 17px;
-    text-align: center;
     margin-bottom: 20px;
+    text-align: center;
+    font-size: 16px;
 }
 
 #reading-material-viewer {
     display: block;
     width: 100%;
-    height: 850px;
+    height: min(850px, 85vh);
     border: 1px solid #ccc;
     border-radius: 8px;
     background: #f5f5f5;
 }
 
-.reading-material-container[hidden] {
-    display: none !important;
-}
+/* ---------- ACTIVE EXAM DISPLAY ---------- */
 
-@media (max-width: 768px) {
-    .reading-material-container {
-        width: 98%;
-        padding: 12px;
-        margin-top: 25px;
-    }
-
-    #reading-material-viewer {
-        height: 650px;
-    }
-}
-/* Hide the header and the name/code inputs once the exam starts. */
-body.exam-active .hide-during-exam {
-    display: none !important;
-}
-
-/* Hide the avatar box unless the current question has an image. */
-body.exam-active .avatar-container:not(.has-question-image) {
-    display: none;
-}
-
-/* When the box is shown for an image, show only the image. */
-body.exam-active .avatar-container.has-question-image #ai-avatar {
-    display: none;
-}
-/* Close the gaps left by the hidden header, inputs and avatar box. */
 body.exam-active {
     padding-top: 10px;
+}
+
+body.exam-active .hide-during-exam {
+    display: none !important;
 }
 
 body.exam-active .main-container {
@@ -898,108 +962,429 @@ body.exam-active .center-screen {
     gap: 0;
 }
 
-/* When a question has an image, give it more room now the header is gone. */
+body.exam-active .avatar-container:not(.has-question-image) {
+    display: none;
+}
+
+body.exam-active .avatar-container.has-question-image {
+    display: flex;
+}
+
+body.exam-active .avatar-container.has-question-image #ai-avatar {
+    display: none;
+}
+
 body.exam-active .avatar-container.avatar-container-large {
     height: min(70vh, 650px);
     margin: 10px auto;
 }
-body.exam-active .avatar-container.has-question-image {
-    display: flex;
+
+/* =========================================================
+   RESPONSIVE LAYOUT
+   ========================================================= */
+
+@media (max-width: 900px) {
+    .main-container,
+    .container {
+        padding: 18px;
+    }
+
+    .avatar-container {
+        height: 340px;
+    }
+
+    .add_question_container {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #resultsList {
+        padding: 18px;
+    }
 }
-/* Question image container */
- /* {
-    position: relative;
-    display: none;
-    width: 100%;
-    max-width: 650px;
-    height: 400px;
-    margin: .question-image-container20px auto;
-    background-color: #111;
-    border: 2px solid #4db6ac;
-    border-radius: 16px;
-    overflow: hidden;
-    justify-content: center;
-    align-items: center;
-    box-sizing: border-box;
-} */
 
-/* Display container only when an image exists */
-/* .question-image-container.show-image {
-    display: flex;
-} */
+@media (max-width: 600px) {
+    header {
+        min-height: 52px;
+        gap: 5px;
+        padding: 6px 8px;
+    }
 
-/* Keep image inside the container */
-/* .question-image-container #question-image {
-    position: static;
-    display: block;
-    width: 100%;
-    height: 100%;
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
-    background: transparent;
-} */
+    header h1 {
+        font-size: clamp(16px, 4vw, 23px);
+        word-spacing: 1px;
+    }
+
+    .page-button {
+        min-height: 32px;
+        padding: 5px 8px;
+        font-size: 12px;
+        letter-spacing: 0;
+    }
+
+    .main-container,
+    .container {
+        padding: 12px;
+    }
+
+    .section,
+    .setup-box {
+        padding: 18px;
+        border-radius: 12px;
+    }
+
+    .center-screen {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .exam-info {
+        max-width: 100%;
+    }
+
+    .avatar-container {
+        width: 100%;
+        height: 250px;
+        margin: 12px auto;
+    }
+
+    .avatar-container.avatar-container-large {
+        width: 100%;
+        height: min(60vh, 450px);
+    }
+
+    .question-output {
+        gap: 8px;
+        padding: 8px;
+        font-size: 15px;
+    }
+
+    .question-output .question-text {
+        padding: 0 4px;
+    }
+
+    .response-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .response-container {
+        padding: 9px;
+    }
+
+    .question-image-container {
+        width: min(350px, 90vw);
+        max-width: 90vw;
+    }
+
+    .add_question_container {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    #createScreen {
+        padding: 8px;
+    }
+
+    #resultsList {
+        width: calc(100% - 20px);
+        margin: 15px auto;
+        padding: 12px;
+    }
+
+    .result-card {
+        padding: 14px;
+    }
+
+    .provider-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .buttons,
+    .button-group {
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+    }
+
+    .buttons button,
+    .button-group button {
+        width: 100%;
+        margin: 4px 0;
+    }
+
+    button {
+        max-width: 100%;
+        font-size: 14px;
+    }
+
+    .reading-material-container {
+        width: 100%;
+        margin: 20px auto;
+        padding: 12px;
+    }
+
+    #reading-material-viewer {
+        height: 65vh;
+        min-height: 350px;
+    }
+
+    footer {
+        font-size: 12px;
+    }
+}
 
 /* ==========================================
-   RESIZABLE QUESTION IMAGE
+   SCHOOL SETUP PAGE
 ========================================== */
 
-.question-image-container {
-    position: relative;
-    display: none;
 
-    /* Starting size */
-    width: 350px;
-    height: 250px;
 
-    /* Allow the student to resize */
-    resize: both;
-    overflow: auto;
-
-    /* Do not restrict it to the main container */
-    max-width: none;
-    max-height: 85vh;
-
-    min-width: 150px;
-    min-height: 100px;
-
-    /* Prevent flexbox from shrinking the image */
-    flex: 0 0 auto;
-
-    margin: 20px auto;
-    padding: 5px;
-
-    background-color: #111;
+.setup-box {
+    width: calc(100% - 40px);
+    max-width: 600px;
+    margin: 30px auto;
+    padding: 20px 25px;
+    background: #fff;
     border: 2px solid #4db6ac;
-    border-radius: 10px;
+    border-radius: 16px;
     box-sizing: border-box;
+}
 
+.setup-box label {
+    display: block;
+    font-weight: bold;
+    margin: 14px 0 6px;
+}
+
+.setup-box input[type="text"],
+.setup-box input[type="password"],
+.setup-box input[type="number"] {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #4db6ac;
+    border-radius: 8px;
+    box-sizing: border-box;
+}
+
+.setup-status {
+    margin-top: 12px;
+    font-size: 14px;
+    min-height: 1.2em;
+}
+
+@media (max-width: 600px) {
+    .setup-box {
+        width: calc(100% - 24px);
+        margin: 18px auto;
+        padding: 18px;
+    }
+}
+/* Student exam reading material viewer */
+#reading-material-viewer {
+    border: 1px solid #ccc;
+    border-radius: 8px;
+}
+
+/* ==========================================
+   EXTENSION INSTALLATION PAGE
+========================================== */
+
+.extension-install-page {
+    padding: 30px 16px;
+}
+
+.extension-install-page .install-container {
+    width: 100%;
+    max-width: 850px;
+    margin: 0 auto;
+    padding: 35px;
+    background: #fff;
+    border: 2px solid #4db6ac;
+    border-radius: 16px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.10);
+}
+
+.extension-install-page .install-header {
+    width: 100%;
+    min-height: 60px;
+    margin-bottom: 30px;
+    padding: 10px 16px;
+    background: #fb801cb3;
+    border: 2px solid #4db6ac;
+    color: white;
+    font-family: "Bebas Neue", sans-serif;
+    font-size: 26px;
+    letter-spacing: 2px;
+    display: flex;
     justify-content: center;
     align-items: center;
-    z-index: 20;
+    text-align: center;
 }
 
-/* Show the image container when an image exists */
-.question-image-container.show-image {
-    display: flex;
+.extension-install-page h1,
+.extension-install-page h2 {
+    color: #3f9a90;
+    text-align: center;
 }
 
-/* Keep the image inside its resizable box */
-.question-image-container #question-image {
-    position: static;
+.extension-install-page h1 {
+    margin-top: 0;
+}
+
+.extension-install-page h2 {
+    margin-top: 30px;
+}
+
+.extension-install-page .notice {
+    background: #e0f2f1;
+    border: 2px solid #4db6ac;
+    border-left: 8px solid #fb801cb3;
+    padding: 16px;
+    border-radius: 10px;
+    margin: 20px 0;
+}
+
+.extension-install-page .step {
+    background: #e0f2f1;
+    border: 1px solid #4db6ac;
+    padding: 15px 20px;
+    border-radius: 10px;
+    margin: 15px 0;
+}
+
+.extension-install-page .step h3 {
+    color: #3f9a90;
+    margin-top: 0;
+}
+
+.extension-install-page code {
+    background: #f5f3ed;
+    border: 1px solid #4db6ac;
+    padding: 4px 7px;
+    border-radius: 5px;
+    color: #2f2f2f;
+}
+
+.extension-install-page li {
+    margin: 10px 0;
+}
+
+.extension-install-page .back-button {
     display: block;
-
-    width: 100%;
-    height: 100%;
-
-    max-width: none;
-    max-height: none;
-
-    object-fit: contain;
-    background: transparent;
+    width: fit-content;
+    max-width: 100%;
+    margin: 30px auto 0;
+    padding: 12px 22px;
+    background: #4db6ac;
+    color: white;
+    border: 2px solid #2f9e94;
+    border-radius: 10px;
+    text-decoration: none;
+    letter-spacing: 1px;
+    text-align: center;
 }
 
-/* Allow the image to extend beyond the avatar container */
-.avatar-container {
-    overflow: visible;
+.extension-install-page .back-button:hover {
+    background: #3f9a90;
+}
+
+@media (max-width: 600px) {
+    .extension-install-page {
+        padding: 16px 12px;
+    }
+
+    .extension-install-page .install-container {
+        padding: 20px;
+    }
+
+    .extension-install-page .install-header {
+        font-size: 21px;
+    }
+}
+
+/* ==========================================
+   RESPONSIVE SAFETY IMPROVEMENTS
+========================================== */
+
+img,
+video,
+iframe {
+    max-width: 100%;
+}
+
+input,
+select,
+textarea,
+button {
+    max-width: 100%;
+}
+
+pre {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.main-container,
+.container,
+.section,
+.setup-box,
+.install-container {
+    min-width: 0;
+}
+
+@media (max-width: 600px) {
+    header {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    header nav {
+        max-width: 100%;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .install-container {
+        padding: 20px;
+    }
+}
+/* ---------- RESPONSIVE ADMIN LAYOUT ---------- */
+
+@media (max-width: 900px) {
+    .add_question_container {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+    }
+
+    #createScreen {
+        padding: 10px;
+    }
+}
+
+@media (max-width: 600px) {
+    .add_question_container {
+        grid-template-columns: 1fr;
+        gap: 12px;
+        margin: 18px auto;
+    }
+
+    .question-card {
+        min-height: 160px;
+    }
+
+    #adminLogin,
+    #adminPanel,
+    #adminMenu,
+    #testsScreen {
+        width: 100%;
+        padding-left: 12px;
+        padding-right: 12px;
+        box-sizing: border-box;
+    }
+
+    #resultsList {
+        width: 100%;
+        padding: 14px;
+        box-sizing: border-box;
+    }
 }

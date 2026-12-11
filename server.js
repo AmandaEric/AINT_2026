@@ -957,6 +957,59 @@ app.get("/api/admin/me", requireAdmin, (req, res) => {
 });
 
 
+// ADMIN: Get the current school's database connection information.
+app.get("/api/database-settings", requireAdmin, async (req, res, next) => {
+    try {
+        const settings = getDatabaseSettings();
+
+        const [rows] = await pool.execute(
+            `SELECT school_name
+               FROM School_Settings
+              WHERE id = 1
+              LIMIT 1`
+        );
+
+        res.json({
+            success: true,
+            configured: Boolean(
+                settings.host &&
+                settings.database &&
+                settings.user
+            ),
+            schoolName: rows[0]?.school_name || "",
+            databaseType: "mysql",
+            databaseHost: settings.host || "",
+            databasePort: Number(settings.port) || 3306,
+            databaseName: settings.database || "",
+            databaseUser: settings.user || "",
+            hasPassword: Boolean(settings.password),
+            source: settings.source || "unknown"
+        });
+    } catch (err) {
+        next(err);
+    }
+});
+
+// ADMIN: Test the currently active database connection.
+app.post("/api/database-settings/test", requireAdmin, async (req, res) => {
+    try {
+        await pool.query("SELECT 1");
+
+        res.json({
+            success: true,
+            message: "Database connection is working."
+        });
+    } catch (err) {
+        console.error("Database connection test failed:", err.message);
+
+        res.status(500).json({
+            success: false,
+            error: "The current database connection could not be verified."
+        });
+    }
+});
+
+
 app.get("/api/school-settings", requireAdmin, requireSetup, async (req, res, next) => {
     try {
         const [rows] = await pool.execute(

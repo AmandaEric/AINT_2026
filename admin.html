@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AINT - Admin</title>
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="aintIcon.png">
+
+</head>
+
+<body>
+    <header>
+        <a href="main.html" class="page-button">Student</a>
+        <h1>Artificial Intelligent Testing Center</h1>
+        <a href="admin.html" class="page-button">Admin</a>
+    </header>
+
+
+    <!-- SCREEN 1: LOGIN -->
+    <div id="adminLogin">
+        <h2>Admin Login</h2>
+        
+        <div id="loginStepEmail">
+            <input id="loginEmail" type="email" placeholder="Your email">
+            <button id="sendCodeButton" type="button">Continue</button>
+        </div>
+
+        <div id="loginStepCode" hidden>
+            <p>Enter your login code for <strong id="loginSentTo"></strong></p>
+            <input id="loginCode" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="ABCD2345">
+            <button id="verifyCodeButton" type="button">Log in</button>
+            <button id="backToEmailButton" type="button">Use a different email</button>
+        </div>
+
+        <p id="loginMessage"></p>
+    </div>
+
+    <!-- AFTER LOGIN -->
+    <div id="adminPanel" hidden>
+        <!-- SCREEN 2: MENU -->
+        <div id="adminMenu" hidden>
+            <h2>What would you like to do?</h2>
+            <button id="menuCreateButton" type="button">Create a new test</button>
+            <button id="menuViewButton" type="button">View or edit an existing test</button>
+            <button id="menuSettingsButton" type="button">AI and Database settings</button>
+            <button id="menuSchoolSettingsButton" type="button">School Settings</button>
+        </div>
+
+        <!-- SCREEN 3a: CREATE -->
+        <div id="createScreen" hidden>
+            <button id="createBackButton" type="button">&larr; Back</button>
+            <h2 id="createHeading">Create a New Test</h2>
+            <input id="testName" type="text" placeholder="Test name (optional)">
+
+            <h3>Objective</h3>
+            <p>Questions with one clear correct answer, such as facts, definitions, or calculations.</p>
+            <textarea id="objectiveInput" class="admin-question-text"
+                rows="3" maxlength="3000"
+                placeholder="Add an objective question..."></textarea>
+                <p class="score-label">Score for AI to evaluate responses:</p>
+                <input type="number" id="objectivePoints" min="1" max="100" value="10" placeholder="Points">
+                <input type="file" id="objectiveImage" accept="image/*">
+            <button id="objectiveAdd" type="button">Add Question</button>
+            <div id="objectiveList"></div>
+
+            <h3>Semi-Objective</h3>
+            <p>Questions with a correct answer where the student must also explain or show their reasoning.</p>
+            <textarea id="semiInput" class="admin-question-text"
+                rows="3" maxlength="3000"
+                placeholder="Add a semi-objective question..."></textarea>
+                <p class="score-label">Score for AI to evaluate responses:</p>
+                <input type="number" id="semiPoints" min="1" max="100" value="10" placeholder="Points">
+                <input type="file" id="semiImage" accept="image/*">
+            <button id="semiAdd" type="button">Add Question</button>
+            <div id="semiList"></div>
+
+            <h3>Qualitative</h3>
+            <p>Open-ended questions where students give their own analysis or opinion. There is no single right answer.</p>
+            <textarea id="qualitativeInput" class="admin-question-text"
+                rows="3" maxlength="3000"
+                placeholder="Add a qualitative question..."></textarea>
+                <p class="score-label">Score for AI to evaluate responses:</p>
+                <input type="number" id="qualitativePoints" min="1" max="100" value="10" placeholder="Points">
+                <input type="file" id="qualitativeImage" accept="image/*">
+            <button id="qualitativeAdd" type="button">Add Question</button>
+            <div id="qualitativeList"></div>
+
+            <h3>Additional Instructions for AI</h3>
+            <textarea id="grading_guidelines" class="admin-question-text"
+            rows="3" maxlength="3000"
+            placeholder="Additional grading information or rules for AI?"></textarea>
+            <button id="guidelinesAdd" type="button">Add Instructions</button>
+            <div id="guidelinesList"></div>
+            <!-- READING MATERIALS -->
+            <h3>Reading Materials</h3>
+            <p>Upload a PDF that students can read during this test.</p>
+
+            <label for="readingMaterial">Choose a PDF file:</label>
+            <input
+                type="file"
+                id="readingMaterial"
+                accept="application/pdf,.pdf"
+            >
+
+            <p id="readingMaterialStatus"></p>
+            <h3>Timer</h3>
+            <label>
+                <input type="checkbox" id="timerEnabled"> Enable timer
+            </label>
+            <div id="timerSettings" hidden>
+                <input id="timeLimit" type="number" min="1" max="600" placeholder="Time limit (minutes)">
+            </div>
+            <!-- Allowed Attempts -->
+            <h3>Allowed Attempts</h3>
+
+            <label>
+                <input type="checkbox" id="allowedAttemptsEnabled">
+                Limit the number of attempts
+            </label>
+
+            <div id="attemptSettings" hidden>
+                <label for="maxAttempts">Maximum Attempts</label>
+                <input
+                    id="maxAttempts"
+                    type="number"
+                    min="1"
+                    max="100"
+                    value="1"
+                    placeholder="Maximum attempts"
+                >
+            </div>
+            <!-- APPROVED WEBSITES -->
+            <h3>Approved Websites</h3>
+
+            <p>
+                Choose which websites students are allowed to visit while taking this test.
+                Leave this section empty if students are not restricted to specific websites.
+            </p>
+
+            <div id="allowedTabsSection">
+                <label for="allowedTabUrl">Website URL or domain:</label>
+
+                <input
+                    type="text"
+                    id="allowedTabUrl"
+                    placeholder="example.com or https://example.com/page"
+                >
+
+                <label for="allowedTabMatchType">Matching rule:</label>
+
+                <select id="allowedTabMatchType">
+                    <option value="DOMAIN">Allow the entire domain</option>
+                    <option value="EXACT">Allow only this exact URL</option>
+                </select>
+
+                <button id="addAllowedTabButton" type="button">
+                    Add Approved Website
+                </button>
+
+                <div id="allowedTabsList">
+                    <p>No approved websites added.</p>
+                </div>
+            </div>
+                
+
+
+            <button class="clearQuestion" type="button">Clear all questions</button>
+            <button id="createTest" type="button">Create Test</button>
+            <div id="createdTest"></div>
+        </div>
+
+        <!-- SCREEN 3b: EXISTING TESTS -->
+        <div id="testsScreen" hidden>
+            <button id="testsBackButton" type="button">&larr; Back</button>
+            <h2>My Tests</h2>
+            <div id="myTests"></div>
+            <div id="resultsList" hidden>
+                <div id="editView"></div>
+            </div>
+        </div>
+        <p>Logged in as <strong id="adminEmailLabel"></strong>
+        <button id="logoutButton" type="button">Log out</button></p>
+    </div>
+
+
+    <!-- Order matters: core first, main last -->
+    <script src="js/core.js"></script>
+    <script src="js/student-exam.js"></script>
+    <script src="js/student-voice.js"></script>
+    <script src="js/admin-login.js"></script>
+    <script src="js/admin-tests.js"></script>
+    <script src="js/main.js"></script>
+    <footer>
+        <p>&copy; 2026 Artificial Intelligent Testing Center. All rights reserved.</p>
+    </footer>
+</body>
+</html>
