@@ -102,6 +102,12 @@ if (document.readyState === "complete") {
 // FEEDBACK ASSESSMENTS: no camera, extension or proctoring
 // ==========================================
 
+// The Testing page (main.html) runs graded tests; the Assessments page
+// (assessments.html) runs feedback assessments and shows the report at the end.
+const ON_ASSESSMENT_PAGE = document.body.dataset.page === "assessments";
+const START_LABEL = ON_ASSESSMENT_PAGE ? "Start Assessment" : "Start Test";
+const STOP_LABEL = ON_ASSESSMENT_PAGE ? "Finish Assessment" : "Stop Test";
+
 const FEEDBACK_LINKS_KEY = "aintFeedbackLinks";
 const FEEDBACK_LINK_DAYS = 30;
 let checkedTestCode = "";
@@ -119,11 +125,44 @@ async function fetchTestType(code) {
     }
 }
 
+// True when the code belongs on the other page.
+function isWrongPage(type) {
+    return ON_ASSESSMENT_PAGE ? type === "GRADED" : type === "FEEDBACK";
+}
+
+// Link to the other page with the name and code filled in.
+function otherPageLink() {
+    const params = new URLSearchParams();
+    const code = (el.testCodeInput?.value || "").trim().toUpperCase();
+    const name = (el.studentName?.value || "").trim();
+    if (code) params.set("code", code);
+    if (name) params.set("name", name);
+    const page = ON_ASSESSMENT_PAGE ? "main.html" : "assessments.html";
+    const query = params.toString();
+    return query ? `${page}#${query}` : page;
+}
+
+// Shows "That code is for a test/assessment" when it belongs on the other page.
 function applyTestTypeToPage(type) {
-    const feedback = type === "FEEDBACK";
-    document.body.classList.toggle("feedback-test", feedback);
-    const info = document.querySelector(".feedback-test-info");
-    if (info) info.hidden = !feedback;
+    const wrongPage = isWrongPage(type);
+    const note = document.getElementById("wrongPageNote");
+    if (note) note.hidden = !wrongPage;
+    const link = document.getElementById("wrongPageLink");
+    if (link && wrongPage) link.href = otherPageLink();
+}
+
+// A link from the other page can carry the name and code (#code=ABCD&name=...).
+function prefillFromLink() {
+    const params = new URLSearchParams(location.hash.slice(1));
+    const code = (params.get("code") || "").trim().toUpperCase();
+    if (!/^[A-Z0-9]{4}$/.test(code)) return;
+
+    if (el.testCodeInput) el.testCodeInput.value = code;
+    if (el.studentName && params.get("name")) {
+        el.studentName.value = params.get("name").slice(0, 100);
+    }
+    history.replaceState(null, "", location.pathname);
+    el.testCodeInput?.dispatchEvent(new Event("input"));
 }
 
 function feedbackLink(code, attemptId, token) {
@@ -178,7 +217,7 @@ on(el.testCodeInput, "input", async () => {
 
     if (code.length !== 4) {
         checkedTestCode = "";
-        applyTestTypeToPage("GRADED");
+        applyTestTypeToPage(null);
         return;
     }
 
@@ -193,6 +232,7 @@ on(el.testCodeInput, "input", async () => {
 });
 
 renderMyFeedbackLinks();
+prefillFromLink();
 
 // ==========================================
 // STUDENT: REPLAY QUESTION AUDIO
@@ -368,7 +408,7 @@ function startTimer() {
     state.testRunning = true;
 
     if (el.startButton) {
-        el.startButton.textContent = "Stop Test";
+        el.startButton.textContent = STOP_LABEL;
     }
 
     setQuestionButtonsEnabled(true);
@@ -395,7 +435,7 @@ function stopTimer() {
     state.testRunning = false;
 
     if (el.startButton) {
-        el.startButton.textContent = "Start Test";
+        el.startButton.textContent = START_LABEL;
     }
 
     clearInterval(state.timerInterval);
@@ -509,8 +549,21 @@ bindEvent(el.startButton, "click", async () => {
         }
         // Feedback assessments need no consent, full-size window or extension.
         const testType = await fetchTestType(code);
-        exam.isFeedback = testType === "FEEDBACK";
         applyTestTypeToPage(testType);
+
+        if (isWrongPage(testType)) {
+            const question = ON_ASSESSMENT_PAGE
+                ? "That code is for a graded test, not an assessment.\n\nOpen the Testing page to take it?"
+                : "That code is for an assessment, not a graded test.\n\nOpen the Assessments page to take it?";
+            if (confirm(question)) {
+                location.href = otherPageLink();
+            }
+            return;
+        }
+
+        // On the Assessments page an unknown code skips the camera and
+        // extension checks; the server then says the code was not found.
+        exam.isFeedback = testType === "FEEDBACK" || (ON_ASSESSMENT_PAGE && testType === null);
 
         if (!exam.isFeedback) {
             const consent = document.getElementById("cameraConsent");
@@ -577,7 +630,9 @@ bindEvent(el.startButton, "click", async () => {
             );
 
             if (response.status === 404) {
-                alert("That test code was not found. Check it and try again.");
+                alert(ON_ASSESSMENT_PAGE
+                    ? "That assessment code was not found. Check it and try again."
+                    : "That test code was not found. Check it and try again.");
                 return;
             }
             
@@ -617,6 +672,9 @@ bindEvent(el.startButton, "click", async () => {
             }
 
             // Save the approved websites returned by the backend.
+            // Assessments can show a short note after each question.
+            exam.feedbackPerQuestion = exam.isFeedback && Boolean(data.feedbackPerQuestion);
+
             exam.allowedTabs = Array.isArray(data.allowedTabs)
                 ? data.allowedTabs
                 : [];
@@ -785,7 +843,10 @@ async function submitExam() {
                 el.questionText.textContent = "";
             }
 
-            if (el.evaluationBox) {
+            if (ON_ASSESSMENT_PAGE && window.AintReport &&
+                document.getElementById("assessmentResults")) {
+                await showAssessmentResults(result, link);
+            } else if (el.evaluationBox) {
                 el.evaluationBox.replaceChildren();
                 const box = document.createElement("div");
                 box.className = "feedback-done";
@@ -803,7 +864,7 @@ async function submitExam() {
                     title.textContent = "Answers sent";
                     text.textContent =
                         "Your teacher will review your feedback first. Open this link later, " +
-                        "on this same computer, or find it under \"Your feedback\" on the Testing page.";
+                        "on this same computer, or find it under \"Your feedback\" on the Assessments page.";
                     a.textContent = "My feedback page";
                 }
 
@@ -831,6 +892,53 @@ async function submitExam() {
 }
 
 window.submitExam = submitExam;
+
+// Assessments page: show the feedback report, with every question and
+// answer, right on the page. If the teacher reviews feedback first (or the
+// AI could not write it), show the questions and answers with a note.
+async function showAssessmentResults(result, link) {
+    const box = document.getElementById("assessmentResults");
+    const options = { doneHref: "assessments.html", doneText: "Take another assessment" };
+
+    box.hidden = false;
+    box.replaceChildren();
+    const loading = document.createElement("p");
+    loading.className = "report-status";
+    loading.textContent = "Loading your feedback...";
+    box.appendChild(loading);
+
+    let report = null;
+    if (result.feedbackReady) {
+        try {
+            const { ok, data } = await window.AintReport.fetchReport(
+                exam.testCode, exam.attemptId, exam.attemptToken
+            );
+            if (ok && data.ready) report = data;
+        } catch {
+            // Fall back to showing the answers below.
+        }
+    }
+
+    if (report) {
+        window.AintReport.render(box, report, options);
+    } else {
+        window.AintReport.renderAnswers(box, {
+            title: "Answers sent",
+            message:
+                "Your feedback isn't ready to show yet, usually because your teacher reads it first. " +
+                "Here are your questions and answers. Your feedback will appear at your feedback link " +
+                "once it's released. The link is also saved under \"Your feedback\" on this page.",
+            link,
+            questions: exam.log.map((q) => ({
+                question: q.question,
+                answers: q.exchanges || [],
+            })),
+        }, options);
+    }
+
+    renderMyFeedbackLinks();
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+}
 
 // Leaving or refreshing mid-exam uses up the attempt, so ask first.
 window.addEventListener("beforeunload", (event) => {
@@ -902,6 +1010,26 @@ function showQuestionImage(src) {
     }
 }
 
+// "Question 2 of 5" with a small bar (only on pages that have the element).
+function updateQuestionProgress(finished = false) {
+    const box = document.getElementById("questionProgress");
+    if (!box) return;
+
+    const asked = exam.log ? exam.log.length : 0;
+    const total = asked + (state.selectedQuestions ? state.selectedQuestions.length : 0);
+    if (!total) {
+        box.hidden = true;
+        return;
+    }
+
+    box.hidden = false;
+    box.querySelector(".progress-label").textContent = finished
+        ? `All ${total} questions answered`
+        : `Question ${asked} of ${total}`;
+    box.querySelector(".progress-fill").style.width =
+        `${Math.round(((finished ? total : asked) / total) * 100)}%`;
+}
+
 function askNextQuestion() {
     if (followUpNeedsAnswer) return;
     awaitingNext = false;
@@ -916,8 +1044,9 @@ function askNextQuestion() {
         questionTextEl.textContent = (!exam.log || exam.log.length === 0)
             ? "This test has no questions."
             : exam.isFeedback
-                ? "That was the last question. Click Stop Test to finish and get your feedback."
-                : "That was the last question. Click Stop Test to submit your exam.";
+                ? `That was the last question. Click ${STOP_LABEL} to finish and get your feedback.`
+                : `That was the last question. Click ${STOP_LABEL} to submit your exam.`;
+        updateQuestionProgress(true);
         showQuestionImage("");
         if (el.evaluateButton) el.evaluateButton.disabled = true;
         return;
@@ -940,6 +1069,7 @@ function askNextQuestion() {
 
     exam.log.push(exam.current);
     exam.lastRecordedAnswer = null;
+    updateQuestionProgress();
 
     questionTextEl.textContent = picked.text;
     showQuestionImage(picked.image);
@@ -1087,6 +1217,7 @@ async function handleEvaluate() {
             exam.current.pendingFollowUp = null;
 
             // No follow-up is needed. Let the student continue.
+            await showQuestionFeedback();
             awaitingNext = true;
             setEvaluateLabel();
         }
@@ -1150,11 +1281,78 @@ async function handleFollowUpAnswer() {
         el.evaluationBox.innerHTML = "";
     }
 
+    await showQuestionFeedback();
     awaitingNext = true;
     setEvaluateLabel();
 
     if (el.evaluateButton) {
         el.evaluateButton.disabled = false;
+    }
+}
+
+// Assessments with "feedback after each question": once a question is
+// finished (including any follow-up), show a short note before moving on.
+// If the AI can't write it, say so and let the student carry on.
+async function showQuestionFeedback() {
+    if (!exam.isFeedback || !exam.feedbackPerQuestion || !exam.current || !el.evaluationBox) {
+        return;
+    }
+
+    const current = exam.current;
+    const box = el.evaluationBox;
+    const make = (tag, className, text) => {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+    };
+
+    if (el.evaluateButton) el.evaluateButton.disabled = true;
+    box.replaceChildren(make("p", "question-note-status", "Writing feedback on your answer..."));
+
+    try {
+        const response = await fetch(
+            `${BACKEND_URL}/api/tests/${encodeURIComponent(exam.testCode)}/attempts/${exam.attemptId}/question-feedback`,
+            {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    attemptToken: exam.attemptToken,
+                    questionId: current.id,
+                    exchanges: current.exchanges || [],
+                }),
+            }
+        );
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.success) throw new Error(data.error || `Server responded with ${response.status}`);
+        if (exam.current !== current) return;
+
+        const note = make("div", "question-note");
+        note.appendChild(make("h4", "", "Feedback on this question"));
+        if (data.wentWell) {
+            const good = make("div", "went-well");
+            good.append(make("strong", "", "What went well"), make("p", "", data.wentWell));
+            note.appendChild(good);
+        }
+        if (data.strengthen) {
+            const grow = make("div", "strengthen");
+            grow.append(make("strong", "", "To make it stronger"), make("p", "", data.strengthen));
+            note.appendChild(grow);
+        }
+        if (data.exampleAnswer) {
+            const example = make("div", "example");
+            example.append(make("strong", "", "Example of a strong answer"), make("p", "", data.exampleAnswer));
+            note.appendChild(example);
+        }
+        box.replaceChildren(note);
+    } catch (error) {
+        console.error("QUESTION FEEDBACK ERROR:", error);
+        if (exam.current === current) {
+            box.replaceChildren(make("p", "question-note-status",
+                "Feedback for this question couldn't be written right now. You'll still get your full feedback at the end."));
+        }
+    } finally {
+        if (el.evaluateButton) el.evaluateButton.disabled = false;
     }
 }
 

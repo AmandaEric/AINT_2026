@@ -254,6 +254,7 @@ CREATE TABLE `tests` (
   `show_examples` tinyint(1) NOT NULL DEFAULT '1',
   `feedback_level` varchar(40) DEFAULT NULL,
   `feedback_tone` varchar(40) DEFAULT NULL,
+  `feedback_per_question` tinyint(1) NOT NULL DEFAULT '0',
   `class_overview_json` longtext,
   `class_overview_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),

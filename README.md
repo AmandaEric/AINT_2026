@@ -23,14 +23,22 @@ Only public/ is served to browsers. Never put secrets or backend code there.
 
 ## Two kinds of test
 
-- **Graded exam**: the AI scores each answer. Students need the Chrome extension;
-  answers are recorded on camera and tabs are monitored.
-- **Feedback assessment**: no scores and no proctoring. Teachers can add an example
-  of a strong answer to each question and write learning goals. After the student
-  finishes, the AI writes feedback (what went well, what to strengthen, a next step).
-  The teacher can edit it, regenerate it, see a class overview, and release it.
-  Students read it at public/feedback.html, through a private link shown when they
-  finish and saved on the Testing page.
+- **Graded exam**: taken on the Testing page (public/main.html). The AI scores each
+  answer. Students need the Chrome extension; answers are recorded on camera and tabs
+  are monitored.
+- **Feedback assessment**: taken on the Assessments page (public/assessments.html).
+  No scores and no proctoring. Teachers can add an example of a strong answer to each
+  question and write learning goals. When the student finishes, the AI writes feedback
+  (what went well, what to strengthen, a next step) and the page shows it straight away
+  with every question and answer. If the teacher chose to review feedback first, the
+  student sees their questions and answers, and the feedback appears at their private
+  link (public/feedback.html) once released. The teacher can edit it, regenerate it,
+  see a class overview, and release it.
+  Teachers can also turn on "Also give feedback after each question" (only with
+  "Right away", since those notes are not reviewed): after each question the student
+  sees a short note on what went well and how to make it stronger.
+
+Each page sends a code of the other kind to the right page.
 
 # AINT — setup
 

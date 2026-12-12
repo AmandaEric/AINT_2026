@@ -596,3 +596,8 @@
 .feedback-edit label { display: block; font-weight: bold; margin: 10px 0 4px; font-size: 14px; }
 .feedback-edit textarea { width: 100%; box-sizing: border-box; }
 @media (max-width: 640px) { .fb-pair { grid-template-columns: 1fr; } }
+
+/* "Also give feedback after each question" sits under the release choice. */
+.per-question-toggle { margin-top: 8px; font-weight: normal; }
+.per-question-toggle.is-disabled { opacity: 0.5; cursor: not-allowed; }
+.per-question-toggle.is-disabled input { cursor: not-allowed; }

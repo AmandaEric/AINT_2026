@@ -325,13 +325,20 @@
                     <div class="setting feedback-only">
                         <span class="setting-title">When do students see feedback?</span>
                         <label class="radio-line">
-                            <input type="radio" name="feedbackRelease" value="IMMEDIATE">
+                            <input type="radio" name="feedbackRelease" value="IMMEDIATE" checked>
                             Right away
                         </label>
                         <label class="radio-line">
-                            <input type="radio" name="feedbackRelease" value="REVIEW" checked>
+                            <input type="radio" name="feedbackRelease" value="REVIEW">
                             After I review it
                         </label>
+                        <label class="toggle per-question-toggle">
+                            <input type="checkbox" id="feedbackPerQuestion">
+                            <span>Also give feedback after each question</span>
+                        </label>
+                        <p class="setting-help" id="perQuestionHelp">
+                            After each question, students see a short note: what went well and how to make it stronger.
+                        </p>
                     </div>
 
                     <div class="setting feedback-only">
