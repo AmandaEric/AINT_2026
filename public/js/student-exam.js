@@ -446,6 +446,7 @@ function stopTimer() {
     lastSpokenText = "";
 
     showQuestionImage("");
+    if (photoUi) resetPhotoAnswer(false);
 
     if (state.isListening && state.recognition) {
         state.recognition.stop();
@@ -932,6 +933,7 @@ async function showAssessmentResults(result, link) {
             questions: exam.log.map((q) => ({
                 question: q.question,
                 answers: q.exchanges || [],
+                hasPhoto: Boolean(q.hasPhoto),
             })),
         }, options);
     }
@@ -987,7 +989,8 @@ function addAllQuestions() {
                 category: lowerCat,
                 text: questionText,
                 points: isObject ? (Number(q.points) || 10) : 10,
-                image: isObject ? (q.image || "") : ""
+                image: isObject ? (q.image || "") : "",
+                allowImageUpload: isObject ? Boolean(q.allowImageUpload) : false
             });
         });
     });
@@ -1030,6 +1033,211 @@ function updateQuestionProgress(finished = false) {
         `${Math.round(((finished ? total : asked) / total) * 100)}%`;
 }
 
+// ==========================================
+// PHOTO ANSWERS: for questions where the teacher allows it, the student
+// can add one photo (for example, of written working). It is uploaded
+// straight away and the AI looks at it with the student's words.
+// ==========================================
+
+const PHOTO_MAX_SIDE = 1600;          // pixels; keeps uploads small
+const PHOTO_MAX_BYTES = 3 * 1024 * 1024;
+const PHOTO_ONLY_ANSWER = "(I answered with a photo.)";
+
+let photoUi = null;
+let photoUploading = false;
+
+function buildPhotoUi() {
+    if (photoUi) return photoUi;
+    const anchor = document.getElementById("wordCount") || document.querySelector(".response-row");
+    if (!anchor) return null;
+
+    const box = document.createElement("div");
+    box.className = "photo-answer";
+    box.hidden = true;
+
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/jpeg,image/png,image/webp,image/*";
+    input.id = "photoAnswerInput";
+    input.className = "photo-answer-input";
+
+    const button = document.createElement("label");
+    button.className = "photo-answer-button";
+    button.htmlFor = input.id;
+    button.textContent = "📷 Add a photo of your answer";
+
+    const preview = document.createElement("img");
+    preview.className = "photo-answer-preview";
+    preview.alt = "Your photo";
+    preview.hidden = true;
+
+    const status = document.createElement("span");
+    status.className = "photo-answer-status";
+    status.setAttribute("aria-live", "polite");
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "photo-answer-remove";
+    remove.textContent = "Remove photo";
+    remove.hidden = true;
+
+    const hint = document.createElement("p");
+    hint.className = "photo-answer-hint";
+    hint.textContent = "You can take a picture of your work (for example, a drawing or written steps). Explain it in words too if you can.";
+
+    box.append(input, button, preview, status, remove, hint);
+    anchor.insertAdjacentElement("afterend", box);
+
+    // Choosing a file opens a system window, which takes focus from the
+    // exam. Don't count that as leaving the exam.
+    button.addEventListener("click", () => {
+        if (typeof pauseProctoring === "function") pauseProctoring(60000);
+    });
+    window.addEventListener("focus", () => {
+        if (typeof pauseProctoring === "function" && photoUi && !photoUi.box.hidden) pauseProctoring(1500);
+    });
+
+    input.addEventListener("change", () => {
+        const file = input.files && input.files[0];
+        input.value = "";
+        if (file) uploadPhotoAnswer(file);
+    });
+    remove.addEventListener("click", removePhotoAnswer);
+
+    photoUi = { box, input, button, preview, status, remove };
+    return photoUi;
+}
+
+// Show (or hide) the photo box for a new question.
+function resetPhotoAnswer(allowed) {
+    const ui = buildPhotoUi();
+    if (!ui) return;
+    ui.box.hidden = !allowed;
+    ui.box.classList.remove("locked");
+    ui.input.disabled = !allowed;
+    ui.preview.hidden = true;
+    ui.preview.removeAttribute("src");
+    ui.remove.hidden = true;
+    ui.status.textContent = "";
+    ui.button.textContent = "📷 Add a photo of your answer";
+}
+
+// After the question is finished the photo can't be changed.
+function lockPhotoAnswer() {
+    if (!photoUi || photoUi.box.hidden) return;
+    photoUi.box.classList.add("locked");
+    photoUi.input.disabled = true;
+    photoUi.remove.hidden = true;
+    if (!exam.current || !exam.current.hasPhoto) photoUi.box.hidden = true;
+}
+
+// Shrink the picture in the browser so uploads are quick and small.
+function shrinkPhoto(file) {
+    return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+            URL.revokeObjectURL(url);
+            const scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(img.width, img.height));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", 0.85));
+        };
+        img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error("That file isn't a picture we can read. Try a JPG or PNG photo."));
+        };
+        img.src = url;
+    });
+}
+
+async function uploadPhotoAnswer(file) {
+    const ui = buildPhotoUi();
+    const current = exam.current;
+    if (!ui || !current || !current.id || photoUploading) return;
+
+    photoUploading = true;
+    ui.status.textContent = "Uploading your photo…";
+    ui.input.disabled = true;
+
+    try {
+        const dataUrl = await shrinkPhoto(file);
+        if (dataUrl.length * 0.75 > PHOTO_MAX_BYTES) {
+            throw new Error("That photo is too large. Please try a smaller one.");
+        }
+
+        const response = await fetch(
+            `${BACKEND_URL}/api/tests/${encodeURIComponent(exam.testCode)}/attempts/${exam.attemptId}/answer-image`,
+            {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    attemptToken: exam.attemptToken,
+                    questionId: current.id,
+                    image: dataUrl
+                })
+            }
+        );
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || "Your photo could not be uploaded. Please try again.");
+        }
+
+        if (exam.current !== current) return; // moved on while uploading
+        current.hasPhoto = true;
+        ui.preview.src = dataUrl;
+        ui.preview.hidden = false;
+        ui.remove.hidden = false;
+        ui.status.textContent = "Photo added ✓";
+        ui.button.textContent = "📷 Change photo";
+    } catch (error) {
+        ui.status.textContent = error.message;
+    } finally {
+        photoUploading = false;
+        if (!ui.box.classList.contains("locked")) ui.input.disabled = false;
+    }
+}
+
+async function removePhotoAnswer() {
+    const ui = buildPhotoUi();
+    const current = exam.current;
+    if (!ui || !current || photoUploading) return;
+
+    try {
+        await fetch(
+            `${BACKEND_URL}/api/tests/${encodeURIComponent(exam.testCode)}/attempts/${exam.attemptId}/answer-image`,
+            {
+                method: "DELETE",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ attemptToken: exam.attemptToken, questionId: current.id })
+            }
+        );
+    } catch {
+        // If this fails the old photo simply stays with the answer.
+    }
+
+    current.hasPhoto = false;
+    resetPhotoAnswer(true);
+}
+
+// The student's typed/spoken answer, or a stand-in when they only sent a photo.
+// Returns "" when there is no answer at all.
+function answerWithPhoto(text) {
+    if (text) return text;
+    return exam.current && exam.current.hasPhoto ? PHOTO_ONLY_ANSWER : "";
+}
+
+function photoStillUploading() {
+    if (!photoUploading) return false;
+    alert("Please wait for your photo to finish uploading.");
+    return true;
+}
+
 function askNextQuestion() {
     if (followUpNeedsAnswer) return;
     awaitingNext = false;
@@ -1048,6 +1256,7 @@ function askNextQuestion() {
                 : `That was the last question. Click ${STOP_LABEL} to submit your exam.`;
         updateQuestionProgress(true);
         showQuestionImage("");
+        resetPhotoAnswer(false);
         if (el.evaluateButton) el.evaluateButton.disabled = true;
         return;
     }
@@ -1073,6 +1282,7 @@ function askNextQuestion() {
 
     questionTextEl.textContent = picked.text;
     showQuestionImage(picked.image);
+    resetPhotoAnswer(Boolean(picked.allowImageUpload && picked.id && exam.attemptId));
     // Record the student's answer to this question.
     if (typeof startAnswerRecording === "function") {
         startAnswerRecording({
@@ -1122,10 +1332,14 @@ async function handleEvaluate() {
         return;
     }
 
-    const answer = el.responseBox ? el.responseBox.value.trim() : "";
+    if (photoStillUploading()) return;
+
+    const answer = answerWithPhoto(el.responseBox ? el.responseBox.value.trim() : "");
 
     if (!answer) {
-        alert("Please provide an answer before continuing.");
+        alert(photoUi && !photoUi.box.hidden
+            ? "Please type or say your answer, or add a photo, before continuing."
+            : "Please provide an answer before continuing.");
         return;
     }
 
@@ -1160,6 +1374,7 @@ async function handleEvaluate() {
                     studentResponse: answer,
                     category: exam.current.category,
                     points: exam.current.points,
+                    questionId: exam.current.id,
                     testCode: exam.testCode,
                     attemptId: exam.attemptId,
                     attemptToken: exam.attemptToken
@@ -1217,6 +1432,7 @@ async function handleEvaluate() {
             exam.current.pendingFollowUp = null;
 
             // No follow-up is needed. Let the student continue.
+            lockPhotoAnswer();
             await showQuestionFeedback();
             awaitingNext = true;
             setEvaluateLabel();
@@ -1241,6 +1457,8 @@ async function handleFollowUpAnswer() {
     if (!exam.current || !followUpNeedsAnswer) {
         return;
     }
+
+    if (photoStillUploading()) return;
 
     const answer = el.responseBox
         ? el.responseBox.value.trim()
@@ -1281,6 +1499,7 @@ async function handleFollowUpAnswer() {
         el.evaluationBox.innerHTML = "";
     }
 
+    lockPhotoAnswer();
     await showQuestionFeedback();
     awaitingNext = true;
     setEvaluateLabel();

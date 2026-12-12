@@ -1,5 +1,10 @@
 
 const REQUEST_TIMEOUT_MS = 20000;
+// Reading pictures takes the AI longer.
+const IMAGE_REQUEST_TIMEOUT_MS = 45000;
+
+// images: [{ mimeType: "image/jpeg", data: "<base64>" }]
+const timeoutFor = (images) => (images?.length ? IMAGE_REQUEST_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
 const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
 
 function httpError(status, body) {
@@ -29,7 +34,7 @@ async function withRetry(fn, tries = 3) {
     }
 }
 
-async function callGemini({ apiKey, model, prompt }) {
+async function callGemini({ apiKey, model, prompt, images = [] }) {
     const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
         {
@@ -39,13 +44,20 @@ async function callGemini({ apiKey, model, prompt }) {
                 "x-goog-api-key": apiKey,
             },
             body: JSON.stringify({
-                contents: [{ parts: [{ text: prompt }] }],
+                contents: [{
+                    parts: [
+                        { text: prompt },
+                        ...images.map((img) => ({
+                            inline_data: { mime_type: img.mimeType, data: img.data },
+                        })),
+                    ],
+                }],
                 generationConfig: {
                     responseMimeType: "application/json",
                     temperature: 0.2,
                 },
             }),
-            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+            signal: AbortSignal.timeout(timeoutFor(images)),
         }
     );
 
@@ -65,8 +77,19 @@ async function callOpenAICompatible({
     apiKey,
     model,
     prompt,
+    images = [],
     jsonMode = false,
 }) {
+    const content = images.length
+        ? [
+            { type: "text", text: prompt },
+            ...images.map((img) => ({
+                type: "image_url",
+                image_url: { url: `data:${img.mimeType};base64,${img.data}` },
+            })),
+        ]
+        : prompt;
+
     const response = await fetch(url, {
         method: "POST",
         headers: {
@@ -76,12 +99,12 @@ async function callOpenAICompatible({
         body: JSON.stringify({
             model,
             temperature: 0.2,
-            messages: [{ role: "user", content: prompt }],
+            messages: [{ role: "user", content }],
             ...(jsonMode && {
                 response_format: { type: "json_object" },
             }),
         }),
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutFor(images)),
     });
 
     if (!response.ok) throw httpError(response.status, await response.text());
@@ -93,7 +116,7 @@ async function callOpenAICompatible({
     return text;
 }
 
-async function callProvider(settings, prompt) {
+async function callProvider(settings, prompt, images = []) {
     const { provider, apiKey, model } = settings;
 
     if (!apiKey) throw new Error(`${provider} API key is missing.`);
@@ -102,7 +125,7 @@ async function callProvider(settings, prompt) {
     switch (provider) {
         case "gemini":
             return withRetry(() =>
-                callGemini({ apiKey, model, prompt })
+                callGemini({ apiKey, model, prompt, images })
             );
 
         case "openai":
@@ -112,6 +135,7 @@ async function callProvider(settings, prompt) {
                     apiKey,
                     model,
                     prompt,
+                    images,
                     jsonMode: true,
                 })
             );
@@ -123,6 +147,7 @@ async function callProvider(settings, prompt) {
                     apiKey,
                     model,
                     prompt,
+                    images,
                     jsonMode: true,
                 })
             );
@@ -134,6 +159,7 @@ async function callProvider(settings, prompt) {
                     apiKey,
                     model,
                     prompt,
+                    images,
                 })
             );
 
@@ -146,7 +172,7 @@ export async function generateWithProvider(settings, prompt) {
     return callProvider(settings, prompt);
 }
 
-export async function generateWithFailover(prompt, settings) {
+export async function generateWithFailover(prompt, settings, images = []) {
     if (!settings?.provider || !settings?.apiKey || !settings?.model) {
         throw new Error("School AI settings are not configured.");
     }
@@ -172,7 +198,7 @@ export async function generateWithFailover(prompt, settings) {
 
     for (const provider of providers) {
         try {
-            const text = await callProvider(provider, prompt);
+            const text = await callProvider(provider, prompt, images);
 
             console.log(`AI answered using: ${provider.provider}`);
 

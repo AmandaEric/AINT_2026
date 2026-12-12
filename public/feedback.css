@@ -107,3 +107,15 @@
     .report { margin: 0; }
     .hero { color: #000; background: none; border: 2px solid #223e5b; }
 }
+
+/* A photo the student sent with an answer */
+.report-photo { margin: 8px 0 10px; }
+.report-photo img {
+    display: block;
+    max-width: 100%;
+    max-height: 320px;
+    border: 1px solid #efe1cf;
+    border-radius: 10px;
+    background: #fff;
+}
+.report-photo figcaption { margin-top: 4px; font-size: 13px; color: #64716f; }
