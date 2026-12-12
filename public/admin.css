@@ -330,6 +330,29 @@
 .file-field { flex: 1 1 220px; }
 .add-question-button { margin-left: auto !important; }
 
+/* "Student can answer with a photo" */
+.photo-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+    font-size: 14px;
+    color: var(--ink);
+    cursor: pointer;
+}
+.question-editor .photo-toggle { width: 100%; font-weight: normal; color: var(--ink); }
+.photo-toggle input { width: 17px; height: 17px; accent-color: var(--teal-dark); }
+.q-photo-tag {
+    flex: 0 0 auto;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--teal-dark);
+    background: var(--teal-tint);
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
 /* Inline editor that replaces a question row while editing */
 .question-editor { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; width: 100%; }
 .question-editor label { font-size: 13px; font-weight: bold; color: var(--muted); width: 100%; }
@@ -601,3 +624,15 @@
 .per-question-toggle { margin-top: 8px; font-weight: normal; }
 .per-question-toggle.is-disabled { opacity: 0.5; cursor: not-allowed; }
 .per-question-toggle.is-disabled input { cursor: not-allowed; }
+
+/* A student's photo answer in the results */
+.answer-photo-box { margin: 8px 0; font-size: 14px; }
+.answer-photo-box strong { display: block; margin-bottom: 4px; }
+.answer-photo img {
+    display: block;
+    max-width: 260px;
+    max-height: 200px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+}

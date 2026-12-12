@@ -40,6 +40,15 @@ Only public/ is served to browsers. Never put secrets or backend code there.
 
 Each page sends a code of the other kind to the right page.
 
+**Photo answers** (both kinds of test): tick "Student can answer with a photo" on a
+question and the student gets an "Add a photo of your answer" button for it. The photo
+is shrunk in the browser, saved in the Answer_Images table, and sent to the AI with the
+student's words for follow-ups, grading and feedback. If the school's AI model can't
+read pictures, grading still finishes from the text and asks the teacher to check the
+photo. Teachers see the photo in the results; students see it in their feedback.
+Photos are deleted with their attempt or test, and after 2 days if the exam was never
+handed in.
+
 # AINT — setup
 
 ## 1. Create API Keys put in .env

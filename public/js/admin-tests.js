@@ -43,6 +43,7 @@
             points: "objectivePoints",
             image: "objectiveImage",
             example: "objectiveExample",
+            photo: "objectiveAllowPhoto",
         },
         semi: {
             input: "semiInput",
@@ -52,6 +53,7 @@
             points: "semiPoints",
             image: "semiImage",
             example: "semiExample",
+            photo: "semiAllowPhoto",
         },
         qualitative: {
             input: "qualitativeInput",
@@ -61,6 +63,7 @@
             points: "qualitativePoints",
             image: "qualitativeImage",
             example: "qualitativeExample",
+            photo: "qualitativeAllowPhoto",
         },
     };
 
@@ -455,6 +458,14 @@
                 item.appendChild(thumb);
             }
 
+            if (question.allowImageUpload) {
+                const photoTag = document.createElement("span");
+                photoTag.className = "q-photo-tag";
+                photoTag.textContent = "📷 Photo answer";
+                photoTag.title = "Students can upload a photo for this question";
+                item.appendChild(photoTag);
+            }
+
             item.appendChild(points);
 
             const edit = makeButton("Edit", "edit-question btn-small", () => {
@@ -537,6 +548,15 @@
         exampleInput.maxLength = 2000;
         exampleInput.value = question.exampleAnswer || "";
 
+        const photoLabel = document.createElement("label");
+        photoLabel.className = "photo-toggle";
+        const photoInput = document.createElement("input");
+        photoInput.type = "checkbox";
+        photoInput.checked = Boolean(question.allowImageUpload);
+        const photoText = document.createElement("span");
+        photoText.textContent = "Student can answer with a photo";
+        photoLabel.append(photoInput, photoText);
+
         const pointsInput = document.createElement("input");
         pointsInput.type = "number";
         pointsInput.min = "1";
@@ -577,6 +597,7 @@
                 text: newText,
                 points: newPoints,
                 exampleAnswer: newExample,
+                allowImageUpload: photoInput.checked,
             };
 
             if (question.id && currentTestCode && editingTest) {
@@ -589,6 +610,7 @@
                                 text: newText,
                                 points: newPoints,
                                 exampleAnswer: newExample,
+                                allowImageUpload: photoInput.checked,
                             }),
                         }
                     );
@@ -617,6 +639,7 @@
             pointsInput,
             exampleLabel,
             exampleInput,
+            photoLabel,
             save,
             cancel
         );
@@ -638,6 +661,10 @@
 
         if ($(config.example)) {
             $(config.example).value = "";
+        }
+
+        if ($(config.photo)) {
+            $(config.photo).checked = false;
         }
     }
 
@@ -684,6 +711,7 @@
             points,
             image,
             exampleAnswer: $(config.example)?.value.trim() || "",
+            allowImageUpload: Boolean($(config.photo)?.checked),
         };
 
         if (editingTest && currentTestCode) {
@@ -711,6 +739,7 @@
                         points: question.points,
                         image: question.image,
                         exampleAnswer: question.exampleAnswer || "",
+                        allowImageUpload: Boolean(question.allowImageUpload),
                     }),
                 }
             );
@@ -1076,6 +1105,7 @@
             points: q.points || DEFAULT_POINTS,
             image: q.image || null,
             exampleAnswer: q.exampleAnswer || "",
+            allowImageUpload: Boolean(q.allowImageUpload),
         });
 
         const questionPayload = {
@@ -1314,6 +1344,7 @@
                 points: q.points || DEFAULT_POINTS,
                 image: q.image || null,
                 exampleAnswer: q.exampleAnswer || "",
+                allowImageUpload: Boolean(q.allowImageUpload),
             });
 
             questions = {
@@ -2035,7 +2066,40 @@ function renderProctoringReport(events, container) {
             container.appendChild(box);
         }
 
-        function renderFeedbackDetail(submission, panel) {
+        // A student's photo answer, loaded with the teacher's login.
+        // Click it to open the full-size picture in a new tab.
+        function answerPhoto(code, imageId) {
+            const link = document.createElement("a");
+            link.className = "answer-photo";
+            link.target = "_blank";
+            link.rel = "noopener";
+            link.textContent = "Loading photo…";
+
+            fetch(`${API}/api/tests/${encodeURIComponent(code)}/answer-images/${imageId}`, {
+                headers: { Authorization: `Bearer ${getToken()}` },
+            })
+                .then((r) => (r.ok ? r.blob() : Promise.reject(new Error())))
+                .then((blob) => {
+                    const url = URL.createObjectURL(blob);
+                    const img = document.createElement("img");
+                    img.src = url;
+                    img.alt = "The student's photo answer";
+                    link.href = url;
+                    link.replaceChildren(img);
+                })
+                .catch(() => {
+                    link.textContent = "The photo could not be loaded.";
+                });
+
+            const box = document.createElement("div");
+            box.className = "answer-photo-box";
+            const label = document.createElement("strong");
+            label.textContent = "Photo answer:";
+            box.append(label, link);
+            return box;
+        }
+
+        function renderFeedbackDetail(submission, panel, code) {
             panel.replaceChildren();
             const fb = submission.feedback || {};
 
@@ -2062,6 +2126,7 @@ function renderProctoringReport(events, container) {
                     }
                     box.appendChild(el2("p", "said", `“${e.answer || ""}”`));
                 });
+                if (q.imageId && code) box.appendChild(answerPhoto(code, q.imageId));
 
                 if (q.wentWell || q.strengthen) {
                     const pair = el2("div", "fb-pair");
@@ -2132,7 +2197,7 @@ function renderProctoringReport(events, container) {
             });
 
             const cancel = makeButton("Cancel", "btn-secondary btn-small", () => {
-                renderFeedbackDetail(submission, panel);
+                renderFeedbackDetail(submission, panel, code);
             });
 
             form.append(el2("div"), save, cancel);
@@ -2276,7 +2341,7 @@ function renderProctoringReport(events, container) {
 
                     const view = makeButton("View answers", "btn-secondary", () => {
                         if (panel.hidden || panel.querySelector(".feedback-edit")) {
-                            renderFeedbackDetail(submission, panel);
+                            renderFeedbackDetail(submission, panel, code);
                             panel.hidden = false;
                             view.textContent = "Hide answers";
                         } else {
@@ -2590,6 +2655,10 @@ function renderProctoringReport(events, container) {
                                 const noAnswer = document.createElement("p");
                                 noAnswer.textContent = "No written response recorded.";
                                 questionSection.appendChild(noAnswer);
+                            }
+
+                            if (q.imageId) {
+                                questionSection.appendChild(answerPhoto(code, q.imageId));
                             }
 
                             

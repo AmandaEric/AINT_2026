@@ -1804,3 +1804,74 @@ body.assessment-page.exam-active .start:hover:not(:disabled) {
     .welcome-steps { flex-direction: column; align-items: center; }
     body.assessment-page .question-output .question-text { font-size: 18px; }
 }
+
+/* ---------- PHOTO ANSWERS ---------- */
+
+.photo-answer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin: 10px 0 4px;
+    padding: 12px 14px;
+    border: 2px dashed #e3c3a6;
+    border-radius: 12px;
+    background: #fcf8f3;
+}
+.photo-answer[hidden] { display: none; }
+
+.photo-answer-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.photo-answer-button {
+    display: inline-flex;
+    align-items: center;
+    padding: 9px 16px;
+    border: 2px solid #223e5b;
+    border-radius: 10px;
+    background: #fff;
+    color: #223e5b;
+    font-family: Arial, sans-serif;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+.photo-answer-button:hover { background: #e9f4ee; }
+.photo-answer-input:focus-visible + .photo-answer-button { outline: 3px solid #f69176; outline-offset: 2px; }
+
+.photo-answer-preview {
+    max-width: 160px;
+    max-height: 120px;
+    border: 1px solid #efe1cf;
+    border-radius: 8px;
+    object-fit: contain;
+    background: #fff;
+}
+
+.photo-answer-status { font-size: 14px; color: #1c2f45; }
+
+.photo-answer-remove {
+    padding: 6px 12px;
+    border: 1px solid #c9b8a4;
+    border-radius: 8px;
+    background: #fff;
+    color: #1c2f45;
+    font-size: 13px;
+}
+.photo-answer-remove:hover:not(:disabled) { background: #f2e7d3; }
+
+.photo-answer-hint {
+    flex: 1 1 100%;
+    margin: 0;
+    font-size: 13px;
+    color: #64716f;
+}
+
+.photo-answer.locked .photo-answer-button,
+.photo-answer.locked .photo-answer-hint { display: none; }

@@ -79,6 +79,8 @@
             }
 
             q.answers.forEach((a) => {
+                // A photo-only answer: the photo itself is shown below.
+                if (q.photo && a.answer === "(I answered with a photo.)") return;
                 const said = el("p", "said");
                 if (a.question && a.question.trim() !== String(q.question || "").trim()) {
                     said.appendChild(el("span", "asked", `Follow-up: ${a.question}`));
@@ -86,6 +88,14 @@
                 said.append(`You said: “${a.answer}”`);
                 card.appendChild(said);
             });
+            if (q.photo) {
+                const figure = el("figure", "report-photo");
+                const img = el("img");
+                img.src = q.photo;
+                img.alt = "The photo you sent with this answer";
+                figure.append(img, el("figcaption", "", "Your photo"));
+                card.appendChild(figure);
+            }
 
             if (q.wentWell || q.strengthen) {
                 const pair = el("div", "pair");
@@ -150,6 +160,9 @@
                 said.append(`You said: “${a.answer}”`);
                 card.appendChild(said);
             });
+            if (q.hasPhoto) {
+                card.appendChild(el("p", "said", "You also sent a photo with this answer."));
+            }
             report.appendChild(card);
         });
 
