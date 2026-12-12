@@ -116,7 +116,6 @@ header h1 {
 }
 .nav-group.nav-right { justify-content: flex-end; }
 header .nav-group + h1 { flex: 0 1 auto; }
-.nav-short { display: none; }
 
 /* ---------- PAGE LAYOUT ---------- */
 
@@ -1038,8 +1037,6 @@ body.exam-active .avatar-container.avatar-container-large {
     }
 
     .nav-group { gap: 4px; }
-    .nav-long { display: none; }
-    .nav-short { display: inline; }
 
     .main-container,
     .container {
