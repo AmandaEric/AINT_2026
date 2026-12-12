@@ -1010,6 +1010,26 @@ function showQuestionImage(src) {
     }
 }
 
+// "Question 2 of 5" with a small bar (only on pages that have the element).
+function updateQuestionProgress(finished = false) {
+    const box = document.getElementById("questionProgress");
+    if (!box) return;
+
+    const asked = exam.log ? exam.log.length : 0;
+    const total = asked + (state.selectedQuestions ? state.selectedQuestions.length : 0);
+    if (!total) {
+        box.hidden = true;
+        return;
+    }
+
+    box.hidden = false;
+    box.querySelector(".progress-label").textContent = finished
+        ? `All ${total} questions answered`
+        : `Question ${asked} of ${total}`;
+    box.querySelector(".progress-fill").style.width =
+        `${Math.round(((finished ? total : asked) / total) * 100)}%`;
+}
+
 function askNextQuestion() {
     if (followUpNeedsAnswer) return;
     awaitingNext = false;
@@ -1026,6 +1046,7 @@ function askNextQuestion() {
             : exam.isFeedback
                 ? `That was the last question. Click ${STOP_LABEL} to finish and get your feedback.`
                 : `That was the last question. Click ${STOP_LABEL} to submit your exam.`;
+        updateQuestionProgress(true);
         showQuestionImage("");
         if (el.evaluateButton) el.evaluateButton.disabled = true;
         return;
@@ -1048,6 +1069,7 @@ function askNextQuestion() {
 
     exam.log.push(exam.current);
     exam.lastRecordedAnswer = null;
+    updateQuestionProgress();
 
     questionTextEl.textContent = picked.text;
     showQuestionImage(picked.image);

@@ -22,14 +22,38 @@
     </header>
 
     <div class="main-container assessment-runner">
+        <section class="assessment-welcome hide-during-exam">
+            <svg class="welcome-art" viewBox="0 0 120 96" aria-hidden="true">
+                <rect x="6" y="10" width="76" height="52" rx="16" fill="#e5f4f1"/>
+                <path d="M26 62 L22 78 L42 62 Z" fill="#e5f4f1"/>
+                <circle cx="30" cy="36" r="5" fill="#23847b"/>
+                <circle cx="46" cy="36" r="5" fill="#23847b"/>
+                <circle cx="62" cy="36" r="5" fill="#23847b"/>
+                <rect x="56" y="34" width="58" height="44" rx="14" fill="#fff1e4"/>
+                <path d="M98 78 L104 90 L88 78 Z" fill="#fff1e4"/>
+                <path d="M72 56 l8 8 l16 -16" fill="none" stroke="#fb801c" stroke-width="6"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <h2>Ready to practise?</h2>
+            <p>
+                No grades and no camera. Answer in your own words, take your time,
+                and get friendly feedback that helps you learn.
+            </p>
+            <ol class="welcome-steps">
+                <li><span>1</span>Enter your name and code</li>
+                <li><span>2</span>Answer out loud or by typing</li>
+                <li><span>3</span>See what went well and what to try next</li>
+            </ol>
+        </section>
+
         <div class="exam-info assessment-start hide-during-exam" id="examInfo">
-            <h2>Start an assessment</h2>
+            <h2>Start your assessment</h2>
             <input class="student-name" type="text" placeholder="Your full name" autocomplete="name">
             <input class="test-code" type="text" placeholder="Assessment code" autocomplete="off">
             <p class="pills">
                 <span class="pill">No score</span>
                 <span class="pill">No camera</span>
-                <span class="pill">Feedback at the end</span>
+                <span class="pill">Friendly feedback</span>
             </p>
             <p id="wrongPageNote" class="wrong-page-note" hidden>
                 That code is for a graded <strong>test</strong>.
@@ -51,6 +75,10 @@
                     <polyline points="3 4 3 10 9 10"/>
                 </svg>
             </button>
+            <div id="questionProgress" class="question-progress" hidden>
+                <span class="progress-label"></span>
+                <span class="progress-track"><span class="progress-fill"></span></span>
+            </div>
             <p class="question-text"></p>
             <div class="evaluation">
                 <p>Your questions will appear here when you start.</p>
@@ -61,7 +89,7 @@
             <h3>Your Answer</h3>
             <div class="response-row">
                 <button class="listen" disabled>Start Listening</button>
-                <textarea class="response" placeholder="Your spoken answer will appear here..." disabled></textarea>
+                <textarea class="response" placeholder="Speak or type your answer here..." disabled></textarea>
             </div>
             <div class="word-count" id="wordCount" aria-live="polite">Words: 0</div>
             <div class="test-controls">
