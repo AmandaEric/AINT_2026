@@ -24,8 +24,8 @@ body {
     display: flex;
     flex-direction: column;
     min-height: 100vh;
-    background: #f5f3ed;
-    color: #2f2f2f;
+    background: #fcf8f3;
+    color: #1c2f45;
     font-family: Arial, sans-serif;
     line-height: 1.6;
 }
@@ -40,7 +40,7 @@ iframe {
 }
 
 a {
-    color: #287f77;
+    color: #1a3048;
 }
 
 a:focus-visible,
@@ -48,7 +48,7 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-    outline: 3px solid rgba(47, 158, 148, 0.35);
+    outline: 3px solid rgba(26, 48, 72, 0.35);
     outline-offset: 2px;
 }
 
@@ -62,8 +62,8 @@ header {
     width: 100%;
     min-height: 65px;
     padding: 8px 20px;
-    border: 2px solid #4db6ac;
-    background: #fb801c;
+    border: 2px solid #223e5b;
+    background: #223e5b;
     color: white;
 }
 
@@ -86,10 +86,10 @@ header h1 {
     min-height: 38px;
     margin: 0;
     padding: 7px 15px;
-    border: 2px solid #2f9e94;
+    border: 2px solid #f69176;
     border-radius: 9px;
-    background: #4db6ac;
-    color: white;
+    background: #f69176;
+    color: #223e5b;
     font-family: Arial, sans-serif;
     font-size: 14px;
     letter-spacing: 1px;
@@ -99,12 +99,13 @@ header h1 {
 }
 
 .page-button:hover {
-    background: #3f9a90;
+    background: #f8a58e;
 }
 
 .page-button[aria-current="page"] {
-    background: #fff;
-    color: #23847b;
+    border-color: #fcf8f3;
+    background: #fcf8f3;
+    color: #223e5b;
 }
 
 /* Equal-width button groups on both sides keep the title centred. */
@@ -150,7 +151,7 @@ header .nav-group + h1 { flex: 0 1 auto; }
     width: 100%;
     margin: 0 0 22px;
     padding: 26px;
-    border: 2px solid #4db6ac;
+    border: 2px solid #223e5b;
     border-radius: 16px;
     background: white;
     box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
@@ -159,7 +160,7 @@ header .nav-group + h1 { flex: 0 1 auto; }
 .section h2,
 .setup-box h2 {
     margin-top: 0;
-    color: #3f9a90;
+    color: #1a3048;
     text-align: center;
 }
 
@@ -173,7 +174,7 @@ footer {
     width: 100%;
     margin-top: auto;
     padding: 14px;
-    background: #4db6ac;
+    background: #223e5b;
     color: white;
     text-align: center;
     font-size: 14px;
@@ -184,7 +185,7 @@ footer {
 label {
     display: block;
     margin: 16px 0 7px;
-    color: #2f2f2f;
+    color: #1c2f45;
     font-weight: bold;
 }
 
@@ -201,10 +202,10 @@ select,
 textarea {
     width: 100%;
     padding: 11px 12px;
-    border: 1px solid #a8cbc6;
+    border: 1px solid #e3c3a6;
     border-radius: 8px;
     background: white;
-    color: #2f2f2f;
+    color: #1c2f45;
 }
 
 textarea {
@@ -215,14 +216,14 @@ textarea {
 input:focus,
 select:focus,
 textarea:focus {
-    border-color: #3f9a90;
-    outline: 2px solid rgba(77, 182, 172, 0.18);
+    border-color: #1a3048;
+    outline: 2px solid rgba(34, 62, 91, 0.18);
 }
 
 input[type="checkbox"],
 input[type="radio"] {
     width: auto;
-    accent-color: #3f9a90;
+    accent-color: #1a3048;
 }
 
 input[type="checkbox"] {
@@ -235,9 +236,9 @@ input[type="checkbox"] {
 button {
     margin: 8px 5px;
     padding: 10px 16px;
-    border: 2px solid #2f9e94;
+    border: 2px solid #1a3048;
     border-radius: 9px;
-    background: #4db6ac;
+    background: #223e5b;
     color: white;
     font-family: Arial, sans-serif;
     font-size: 15px;
@@ -246,11 +247,11 @@ button {
 }
 
 button:hover:not(:disabled) {
-    background: #3f9a90;
+    background: #1a3048;
 }
 
 button:active:not(:disabled) {
-    background: #fb801c;
+    background: #f69176;
 }
 
 button:disabled {
@@ -259,17 +260,17 @@ button:disabled {
 }
 
 .primary-button {
-    background: #4db6ac;
+    background: #223e5b;
     color: white;
 }
 
 .secondary-button {
-    background: #e0f2f1;
-    color: #2f2f2f;
+    background: #e9f4ee;
+    color: #1c2f45;
 }
 
 .secondary-button:hover:not(:disabled) {
-    background: #cce9e5;
+    background: #dcebe3;
 }
 
 .buttons,
@@ -293,15 +294,15 @@ button:disabled {
 .provider-option {
     min-width: 0;
     padding: 16px;
-    border: 1px solid #4db6ac;
+    border: 1px solid #223e5b;
     border-radius: 10px;
-    background: #e0f2f1;
+    background: #e9f4ee;
     cursor: pointer;
     transition: background-color 0.2s ease;
 }
 
 .provider-option:hover {
-    background: #d4eeeb;
+    background: #e9f4ee;
 }
 
 .provider-option input {
@@ -311,7 +312,7 @@ button:disabled {
 
 .provider-option label {
     display: inline;
-    color: #287f77;
+    color: #1a3048;
     cursor: pointer;
 }
 
@@ -326,9 +327,9 @@ button:disabled {
 .email-status {
     margin-top: 15px;
     padding: 12px;
-    border-left: 5px solid #fb801c;
+    border-left: 5px solid #f69176;
     border-radius: 8px;
-    background: #e0f2f1;
+    background: #e9f4ee;
     color: #465653;
     font-size: 14px;
     overflow-wrap: anywhere;
@@ -369,7 +370,7 @@ button:disabled {
     align-items: flex-start;
     gap: 8px;
     width: 100%;
-    color: #2f2f2f;
+    color: #1c2f45;
     font-family: Arial, sans-serif;
     font-size: 13px;
     line-height: 1.4;
@@ -406,9 +407,9 @@ button:disabled {
     height: 54px;
     margin: 6px;
     padding: 8px;
-    border: 2px solid #4db6ac;
+    border: 2px solid #223e5b;
     border-radius: 50%;
-    background: #fb801c76;
+    background: #f6917676;
     font-family: Arial, sans-serif;
     font-size: 18px;
 }
@@ -421,10 +422,11 @@ button:disabled {
     min-height: 58px;
     margin: 12px auto;
     padding: 10px 32px;
-    border: 2px solid #d9670b;
+    border: 2px solid #e0775c;
     border-radius: 14px;
-    background: #fb801c;
-    box-shadow: 0 6px 16px rgba(251, 128, 28, 0.35);
+    background: #f69176;
+    color: #223e5b;
+    box-shadow: 0 6px 16px rgba(246, 145, 118, 0.35);
     font-family: "Bebas Neue", sans-serif;
     font-size: 30px;
     letter-spacing: 1.5px;
@@ -432,13 +434,13 @@ button:disabled {
 }
 
 .start:hover:not(:disabled) {
-    background: #e86f0d;
+    background: #e0775c;
     transform: translateY(-1px);
-    box-shadow: 0 8px 20px rgba(251, 128, 28, 0.45);
+    box-shadow: 0 8px 20px rgba(246, 145, 118, 0.45);
 }
 
 .start:active:not(:disabled) {
-    background: #d9670b;
+    background: #e0775c;
     transform: translateY(1px);
 }
 
@@ -471,7 +473,7 @@ body.exam-active .start:hover:not(:disabled) {
     max-width: 650px;
     height: 400px;
     margin: 20px auto;
-    border: 2px solid #4db6ac;
+    border: 2px solid #223e5b;
     border-radius: 16px;
     background: #111;
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
@@ -511,10 +513,10 @@ body.exam-active .start:hover:not(:disabled) {
     min-height: 60px;
     margin: 10px auto;
     padding: 12px;
-    border: 2px solid #4db6ac;
+    border: 2px solid #223e5b;
     border-radius: 16px;
-    background: #e0f2f1;
-    color: #2f2f2f;
+    background: #e9f4ee;
+    color: #1c2f45;
     font-family: Arial, sans-serif;
     font-size: 18px;
 }
@@ -538,7 +540,7 @@ body.exam-active .start:hover:not(:disabled) {
     padding: 8px;
     border: none;
     border-radius: 50%;
-    background: #6db5a9;
+    background: #4a6b8c;
     color: white;
     cursor: pointer;
 }
@@ -577,7 +579,7 @@ body.exam-active .start:hover:not(:disabled) {
     padding: 5px;
     overflow: auto;
     resize: both;
-    border: 2px solid #4db6ac;
+    border: 2px solid #223e5b;
     border-radius: 10px;
     background: #111;
     z-index: 20;
@@ -608,9 +610,9 @@ body.exam-active .start:hover:not(:disabled) {
     max-width: 850px;
     margin: 8px auto;
     padding: 12px;
-    border: 2px solid #4db6ac;
+    border: 2px solid #223e5b;
     border-radius: 16px;
-    background: #e0f2f1;
+    background: #e9f4ee;
 }
 
 .response-row {
@@ -739,7 +741,7 @@ body.exam-active .start:hover:not(:disabled) {
     min-width: 0;
     min-height: 200px;
     padding: 14px;
-    border: 2px solid #d8e4e2;
+    border: 2px solid #efe1cf;
     border-radius: 12px;
     background: white;
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
@@ -761,14 +763,14 @@ body.exam-active .start:hover:not(:disabled) {
     padding: 8px 18px;
     border: none;
     border-radius: 8px;
-    background: #4db6ac;
+    background: #223e5b;
     color: white;
     font-size: 15px;
     cursor: pointer;
 }
 
 .add_question:hover {
-    background: #3f9a90;
+    background: #1a3048;
 }
 
 .score-label {
@@ -791,7 +793,7 @@ body.exam-active .start:hover:not(:disabled) {
     min-width: 0;
     margin: 12px 0;
     padding: 16px;
-    border: 1px solid #d8e4e2;
+    border: 1px solid #efe1cf;
     border-radius: 10px;
     background: white;
     overflow-wrap: anywhere;
@@ -799,7 +801,7 @@ body.exam-active .start:hover:not(:disabled) {
 
 .admin-list-item,
 .test-card {
-    border-left: 5px solid #4db6ac;
+    border-left: 5px solid #223e5b;
 }
 
 .admin-question-text {
@@ -830,7 +832,7 @@ body.exam-active .start:hover:not(:disabled) {
     max-width: 1050px;
     margin: 25px auto 40px;
     padding: 22px;
-    border: 2px solid #4db6ac;
+    border: 2px solid #223e5b;
     border-radius: 16px;
     background: white;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
@@ -840,7 +842,7 @@ body.exam-active .start:hover:not(:disabled) {
 .result-card {
     margin: 22px 0;
     padding: 20px;
-    border-left: 5px solid #4db6ac;
+    border-left: 5px solid #223e5b;
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.05);
 }
 
@@ -848,7 +850,7 @@ body.exam-active .start:hover:not(:disabled) {
     margin-top: 0;
     margin-bottom: 14px;
     padding-bottom: 12px;
-    border-bottom: 2px solid #e5eeec;
+    border-bottom: 2px solid #efe1cf;
     font-size: 19px;
 }
 
@@ -872,10 +874,10 @@ body.exam-active .start:hover:not(:disabled) {
 .result-card .proctoring-report {
     margin: 18px 0;
     padding: 14px;
-    border: 1px solid #dce9e6;
+    border: 1px solid #e9f4ee;
     border-radius: 8px;
-    background: #f5f9f8;
-    color: #2f2f2f;
+    background: #fcf8f3;
+    color: #1c2f45;
     font-weight: 400;
 }
 
@@ -975,7 +977,7 @@ body.exam-active .start:hover:not(:disabled) {
     margin: 8px 0;
     padding: 10px 16px;
     border-radius: 6px;
-    background: #3f9a90;
+    background: #1a3048;
     color: white;
     text-decoration: none;
 }
@@ -1220,7 +1222,7 @@ body.exam-active .avatar-container.avatar-container-large {
     margin: 30px auto;
     padding: 20px 25px;
     background: #fff;
-    border: 2px solid #4db6ac;
+    border: 2px solid #223e5b;
     border-radius: 16px;
     box-sizing: border-box;
 }
@@ -1236,7 +1238,7 @@ body.exam-active .avatar-container.avatar-container-large {
 .setup-box input[type="number"] {
     width: 100%;
     padding: 10px;
-    border: 1px solid #4db6ac;
+    border: 1px solid #223e5b;
     border-radius: 8px;
     box-sizing: border-box;
 }
@@ -1274,7 +1276,7 @@ body.exam-active .avatar-container.avatar-container-large {
     margin: 0 auto;
     padding: 35px;
     background: #fff;
-    border: 2px solid #4db6ac;
+    border: 2px solid #223e5b;
     border-radius: 16px;
     box-shadow: 0 3px 12px rgba(0, 0, 0, 0.10);
 }
@@ -1284,8 +1286,8 @@ body.exam-active .avatar-container.avatar-container-large {
     min-height: 60px;
     margin-bottom: 30px;
     padding: 10px 16px;
-    background: #fb801cb3;
-    border: 2px solid #4db6ac;
+    background: #f69176b3;
+    border: 2px solid #223e5b;
     color: white;
     font-family: "Bebas Neue", sans-serif;
     font-size: 26px;
@@ -1298,7 +1300,7 @@ body.exam-active .avatar-container.avatar-container-large {
 
 .extension-install-page h1,
 .extension-install-page h2 {
-    color: #3f9a90;
+    color: #1a3048;
     text-align: center;
 }
 
@@ -1311,33 +1313,33 @@ body.exam-active .avatar-container.avatar-container-large {
 }
 
 .extension-install-page .notice {
-    background: #e0f2f1;
-    border: 2px solid #4db6ac;
-    border-left: 8px solid #fb801cb3;
+    background: #e9f4ee;
+    border: 2px solid #223e5b;
+    border-left: 8px solid #f69176b3;
     padding: 16px;
     border-radius: 10px;
     margin: 20px 0;
 }
 
 .extension-install-page .step {
-    background: #e0f2f1;
-    border: 1px solid #4db6ac;
+    background: #e9f4ee;
+    border: 1px solid #223e5b;
     padding: 15px 20px;
     border-radius: 10px;
     margin: 15px 0;
 }
 
 .extension-install-page .step h3 {
-    color: #3f9a90;
+    color: #1a3048;
     margin-top: 0;
 }
 
 .extension-install-page code {
-    background: #f5f3ed;
-    border: 1px solid #4db6ac;
+    background: #fcf8f3;
+    border: 1px solid #223e5b;
     padding: 4px 7px;
     border-radius: 5px;
-    color: #2f2f2f;
+    color: #1c2f45;
 }
 
 .extension-install-page li {
@@ -1350,9 +1352,9 @@ body.exam-active .avatar-container.avatar-container-large {
     max-width: 100%;
     margin: 30px auto 0;
     padding: 12px 22px;
-    background: #4db6ac;
+    background: #223e5b;
     color: white;
-    border: 2px solid #2f9e94;
+    border: 2px solid #1a3048;
     border-radius: 10px;
     text-decoration: none;
     letter-spacing: 1px;
@@ -1360,7 +1362,7 @@ body.exam-active .avatar-container.avatar-container-large {
 }
 
 .extension-install-page .back-button:hover {
-    background: #3f9a90;
+    background: #1a3048;
 }
 
 @media (max-width: 600px) {
@@ -1497,8 +1499,8 @@ body.exam-done .start {
 .feedback-test-info .pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .feedback-test-info .pill,
 .my-feedback-links .pill {
-    background: #e5f4f1;
-    color: #1e6f67;
+    background: #e9f4ee;
+    color: #1a3048;
     border-radius: 999px;
     padding: 4px 10px;
     font-size: 13px;
@@ -1507,12 +1509,12 @@ body.exam-done .start {
 
 .my-feedback-links { margin-top: 14px; font-size: 14px; }
 .my-feedback-links h4 { margin: 0 0 6px; font-size: 15px; }
-.my-feedback-links a { display: block; color: #23847b; margin: 4px 0; }
+.my-feedback-links a { display: block; color: #223e5b; margin: 4px 0; }
 
 .feedback-done a.feedback-link {
     display: inline-block;
     margin-top: 10px;
-    background: #23847b;
+    background: #223e5b;
     color: #fff;
     padding: 10px 18px;
     border-radius: 10px;
@@ -1521,7 +1523,7 @@ body.exam-done .start {
 }
 
 .type-help-link { margin: 10px 0 0; font-size: 14px; }
-.type-help-link a { color: #23847b; }
+.type-help-link a { color: #223e5b; }
 
 /* ---------- ASSESSMENTS PAGE (assessments.html) ---------- */
 
@@ -1537,8 +1539,8 @@ body.exam-done .start {
     max-width: 520px;
     margin: 16px auto 10px;
     padding: 20px 24px;
-    border: 1px solid #dfe8e6;
-    border-top: 6px solid #23847b;
+    border: 1px solid #efe1cf;
+    border-top: 6px solid #223e5b;
     border-radius: 16px;
     background: #fff;
 }
@@ -1547,7 +1549,7 @@ body.exam-done .start {
     margin: 0 0 4px;
     font-family: Arial, sans-serif;
     font-size: 22px;
-    color: #1f2a2e;
+    color: #1c2f45;
     text-align: center;
 }
 
@@ -1568,8 +1570,8 @@ body.exam-done .start {
 }
 
 .assessment-start .pill {
-    background: #e5f4f1;
-    color: #1e6f67;
+    background: #e9f4ee;
+    color: #1a3048;
     border-radius: 999px;
     padding: 4px 10px;
     font-family: Arial, sans-serif;
@@ -1582,20 +1584,20 @@ body.exam-done .start {
     padding: 10px 12px;
     border: 1px solid #f3c58f;
     border-radius: 10px;
-    background: #fff4e6;
+    background: #f2e7d3;
     color: #6b3d00;
     font-family: Arial, sans-serif;
     font-size: 15px;
     line-height: 1.4;
 }
 
-.wrong-page-note a { color: #b35400; font-weight: bold; }
+.wrong-page-note a { color: #9a4a35; font-weight: bold; }
 
 .assessment-results { scroll-margin-top: 12px; }
 .assessment-results .feedback-link {
     display: inline-block;
     margin-top: 10px;
-    background: #23847b;
+    background: #223e5b;
     color: #fff;
     padding: 10px 18px;
     border-radius: 10px;
@@ -1630,13 +1632,13 @@ body.assessment-page.exam-done #reading-material-container {
     font-size: 15px;
     line-height: 1.45;
 }
-.question-note h4 { grid-column: 1 / -1; margin: 0; font-size: 16px; color: #1f2a2e; text-align: center; }
+.question-note h4 { grid-column: 1 / -1; margin: 0; font-size: 16px; color: #1c2f45; text-align: center; }
 .question-note > div { border-radius: 10px; padding: 10px 12px; }
 .question-note p { margin: 2px 0 0; }
-.question-note .went-well { background: #eef8f1; }
-.question-note .strengthen { background: #fff4e6; }
-.question-note .example { grid-column: 1 / -1; background: #f5fbfa; border: 1px dashed #4db6ac; }
-.question-note .example strong { color: #23847b; }
+.question-note .went-well { background: #e9f4ee; }
+.question-note .strengthen { background: #f2e7d3; }
+.question-note .example { grid-column: 1 / -1; background: #fcf8f3; border: 1px dashed #223e5b; }
+.question-note .example strong { color: #223e5b; }
 .question-note-status { color: #4b5a5e; font-style: italic; }
 
 @media (max-width: 600px) {
@@ -1646,7 +1648,7 @@ body.assessment-page.exam-done #reading-material-container {
 /* ---------- ASSESSMENTS PAGE: friendlier look ---------- */
 
 body.assessment-page {
-    background: linear-gradient(180deg, #eef8f6 0%, #f7f5f0 420px);
+    background: linear-gradient(180deg, #e9f4ee 0%, #fcf8f3 420px);
 }
 
 /* Welcome */
@@ -1656,7 +1658,7 @@ body.assessment-page {
     padding: 0 16px;
     text-align: center;
     font-family: Arial, sans-serif;
-    color: #1f2a2e;
+    color: #1c2f45;
 }
 .welcome-art { width: 110px; height: 88px; }
 .assessment-welcome h2 { margin: 6px 0 8px; font-size: 30px; }
@@ -1678,7 +1680,7 @@ body.assessment-page {
     padding: 8px 14px 8px 8px;
     border-radius: 999px;
     background: #fff;
-    box-shadow: 0 2px 8px rgba(35, 132, 123, 0.12);
+    box-shadow: 0 2px 8px rgba(34, 62, 91, 0.12);
     font-size: 14px;
     color: #2f3b3f;
 }
@@ -1688,7 +1690,7 @@ body.assessment-page {
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    background: #23847b;
+    background: #223e5b;
     color: #fff;
     font-weight: bold;
     font-size: 13px;
@@ -1699,13 +1701,13 @@ body.assessment-page .exam-info.assessment-start {
     margin-top: 22px;
     border: 0;
     border-radius: 20px;
-    box-shadow: 0 10px 30px rgba(31, 42, 46, 0.08);
+    box-shadow: 0 10px 30px rgba(28, 47, 69, 0.08);
 }
 body.assessment-page .assessment-start h2 { font-size: 20px; }
 body.assessment-page .assessment-start .student-name,
 body.assessment-page .assessment-start .test-code {
     border-radius: 12px;
-    background: #f8fbfa;
+    background: #fcf8f3;
 }
 
 /* Before starting: only the card and the Start button show. */
@@ -1724,13 +1726,14 @@ body.assessment-page:not(.exam-active):not(.exam-done) .response-container {
 
 /* Start: teal, matching the practice colours */
 body.assessment-page .start {
-    border-color: #1d6f67;
-    background: linear-gradient(135deg, #2a9d8f, #23847b);
-    box-shadow: 0 8px 20px rgba(35, 132, 123, 0.3);
+    border-color: #e0775c;
+    background: #f69176;
+    color: #223e5b;
+    box-shadow: 0 8px 20px rgba(246, 145, 118, 0.35);
 }
 body.assessment-page .start:hover:not(:disabled) {
-    background: linear-gradient(135deg, #23847b, #1d6f67);
-    box-shadow: 0 10px 24px rgba(35, 132, 123, 0.4);
+    background: #e0775c;
+    box-shadow: 0 10px 24px rgba(246, 145, 118, 0.45);
 }
 
 /* During the assessment: white cards, calm colours, no red */
@@ -1739,32 +1742,32 @@ body.assessment-page .response-container {
     border: 0;
     border-radius: 20px;
     background: #fff;
-    box-shadow: 0 8px 24px rgba(31, 42, 46, 0.07);
+    box-shadow: 0 8px 24px rgba(28, 47, 69, 0.07);
 }
 body.assessment-page .question-output {
     margin-top: 18px;
     padding: 18px 20px;
-    border-top: 6px solid #23847b;
+    border-top: 6px solid #223e5b;
 }
 body.assessment-page .question-output .question-text {
     font-size: 21px;
     line-height: 1.45;
-    color: #1f2a2e;
+    color: #1c2f45;
 }
-body.assessment-page .response-container h3 { color: #23847b; }
+body.assessment-page .response-container h3 { color: #223e5b; }
 body.assessment-page .response {
     border-radius: 12px;
-    background: #f8fbfa;
+    background: #fcf8f3;
 }
 
 body.assessment-page.exam-active .start {
-    border: 2px solid #23847b;
+    border: 2px solid #223e5b;
     background: #fff;
-    color: #23847b;
+    color: #223e5b;
     box-shadow: none;
 }
 body.assessment-page.exam-active .start:hover:not(:disabled) {
-    background: #e5f4f1;
+    background: #e9f4ee;
 }
 
 /* Question 2 of 5 */
@@ -1777,14 +1780,14 @@ body.assessment-page.exam-active .start:hover:not(:disabled) {
     font-family: Arial, sans-serif;
     font-size: 14px;
     font-weight: bold;
-    color: #23847b;
+    color: #223e5b;
 }
 .question-progress[hidden] { display: none; }
 .progress-track {
     flex: 1;
     height: 8px;
     border-radius: 999px;
-    background: #e5f4f1;
+    background: #e9f4ee;
     overflow: hidden;
 }
 .progress-fill {
@@ -1792,7 +1795,7 @@ body.assessment-page.exam-active .start:hover:not(:disabled) {
     width: 0;
     height: 100%;
     border-radius: 999px;
-    background: linear-gradient(90deg, #4db6ac, #23847b);
+    background: linear-gradient(90deg, #223e5b, #223e5b);
     transition: width 0.4s ease;
 }
 
