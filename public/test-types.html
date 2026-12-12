@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AINT - Test or Assessment?</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="test-types.css">
+    <link rel="icon" type="image/png" href="aintIcon.png">
+</head>
+<body>
+    <header>
+        <nav class="nav-group" aria-label="Main">
+            <a href="main.html" class="page-button">Student</a>
+            <a href="test-types.html" class="page-button" aria-current="page">
+                <span class="nav-long">Test or Assessment?</span><span class="nav-short">Help</span>
+            </a>
+        </nav>
+        <h1>Artificial Intelligent Testing Center</h1>
+        <nav class="nav-group nav-right" aria-label="Teachers">
+            <a href="admin.html" class="page-button">Admin</a>
+        </nav>
+    </header>
+
+    <main class="types">
+        <section class="types-intro">
+            <h2>Test or Assessment: what's the difference?</h2>
+            <p>
+                Your teacher gives you a 4-letter code. The code decides which kind you are taking.
+                When you type it on the <a href="main.html">Student page</a>, the page tells you which one it is.
+            </p>
+        </section>
+
+        <div class="type-cards">
+            <section class="type-panel graded">
+                <p class="type-kicker">Graded</p>
+                <h3>Test</h3>
+                <p class="type-lead">Counts toward your grade. It is watched, like a test in class.</p>
+                <ul class="facts">
+                    <li><span class="yes">✓</span> You get a <strong>score</strong></li>
+                    <li><span class="yes">✓</span> Needs the <strong>AINT Exam Monitor</strong> Chrome extension</li>
+                    <li><span class="yes">✓</span> Your <strong>camera and microphone record</strong> your answers</li>
+                    <li><span class="yes">✓</span> Your browser window must stay <strong>full size</strong></li>
+                    <li><span class="yes">✓</span> Only websites your teacher approved. Other sites are <strong>reported</strong></li>
+                    <li><span class="yes">✓</span> Your teacher shares your results later</li>
+                </ul>
+            </section>
+
+            <section class="type-panel feedback">
+                <p class="type-kicker">Practice</p>
+                <h3>Assessment</h3>
+                <p class="type-lead">Helps you learn. There is no grade, just feedback.</p>
+                <ul class="facts">
+                    <li><span class="no">✕</span> <strong>No score</strong> and no grade</li>
+                    <li><span class="no">✕</span> <strong>No extension</strong> to install</li>
+                    <li><span class="no">✕</span> <strong>No camera</strong> and no recording</li>
+                    <li><span class="no">✕</span> No website monitoring</li>
+                    <li><span class="yes">✓</span> The AI may give you a <strong>hint</strong> to help you explain more</li>
+                    <li><span class="yes">✓</span> You get a <strong>feedback report</strong>: what went well, what to work on, and examples of strong answers</li>
+                </ul>
+            </section>
+        </div>
+
+        <section class="compare">
+            <h3>Side by side</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th scope="col"></th><th scope="col">Test</th><th scope="col">Assessment</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><th scope="row">Score or grade</th><td>Yes</td><td>No</td></tr>
+                        <tr><th scope="row">Chrome extension</th><td>Required</td><td>Not needed</td></tr>
+                        <tr><th scope="row">Camera and microphone recording</th><td>Yes, you must agree first</td><td>No</td></tr>
+                        <tr><th scope="row">Full-size window</th><td>Required</td><td>Not needed</td></tr>
+                        <tr><th scope="row">Other websites</th><td>Only approved ones; others are reported</td><td>Not monitored</td></tr>
+                        <tr><th scope="row">How you answer</th><td>Out loud or by typing</td><td>Out loud or by typing</td></tr>
+                        <tr><th scope="row">Follow-up questions</th><td>To check what you know</td><td>Hints to help you think further</td></tr>
+                        <tr><th scope="row">What you get at the end</th><td>Your teacher shares your results</td><td>A feedback report, right away or after your teacher checks it</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <div class="type-cards">
+            <section class="ready graded">
+                <h3>Getting ready for a Test</h3>
+                <ol>
+                    <li>Use <strong>Google Chrome</strong> on a computer.</li>
+                    <li>Install the extension: <a href="extension-install.html">installation instructions</a>.</li>
+                    <li>Make your browser window <strong>full size</strong>.</li>
+                    <li>Open any websites your teacher approved in their own tabs.</li>
+                    <li>Tick the box to agree to being recorded, then press <strong>Start</strong>.</li>
+                </ol>
+            </section>
+
+            <section class="ready feedback">
+                <h3>Getting ready for an Assessment</h3>
+                <ol>
+                    <li>Any up-to-date browser works.</li>
+                    <li>Type your full name and the code.</li>
+                    <li>Press <strong>Start</strong> and answer each question.</li>
+                    <li>When you're done, press <strong>Stop Test</strong>.</li>
+                    <li>Open your feedback from the link, or later under <strong>"Your feedback"</strong> on the Student page.</li>
+                </ol>
+            </section>
+        </div>
+
+        <section class="faq">
+            <h3>Questions</h3>
+
+            <details>
+                <summary>How do I know which one I'm taking?</summary>
+                <p>
+                    Type the code on the Student page. An Assessment shows the labels
+                    "Feedback assessment · No score · No camera". A Test asks you to agree to being
+                    recorded and checks for the Chrome extension.
+                </p>
+            </details>
+
+            <details>
+                <summary>Is the AI grading me in an Assessment?</summary>
+                <p>
+                    No. The AI writes feedback to help you improve. It never gives you a score.
+                    Your teacher can read your answers and the feedback.
+                </p>
+            </details>
+
+            <details>
+                <summary>Where do I find my feedback later?</summary>
+                <p>
+                    When you finish, you get a link to your feedback page. It is also saved under
+                    "Your feedback" on the Student page, on the same computer and browser you used.
+                    If your teacher reviews feedback first, the page says "Not ready yet" until they release it.
+                </p>
+            </details>
+
+            <details>
+                <summary>Can I take it again?</summary>
+                <p>
+                    Your teacher decides how many tries you get, for both kinds.
+                    If you run out of tries, ask your teacher.
+                </p>
+            </details>
+
+            <details>
+                <summary>What if I close the page or lose my connection?</summary>
+                <p>
+                    Starting uses up a try, even if you don't finish. Don't refresh or close the page while
+                    you're answering. If something goes wrong, ask your teacher to reset your attempt.
+                </p>
+            </details>
+        </section>
+
+        <p class="types-cta"><a href="main.html" class="cta-button">Go to the Student page</a></p>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Artificial Intelligent Testing Center. All rights reserved.</p>
+    </footer>
+</body>
+</html>

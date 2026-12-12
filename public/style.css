@@ -102,6 +102,22 @@ header h1 {
     background: #3f9a90;
 }
 
+.page-button[aria-current="page"] {
+    background: #fff;
+    color: #23847b;
+}
+
+/* Equal-width button groups on both sides keep the title centred. */
+.nav-group {
+    display: flex;
+    flex: 1 1 0;
+    gap: 8px;
+    align-items: center;
+}
+.nav-group.nav-right { justify-content: flex-end; }
+header .nav-group + h1 { flex: 0 1 auto; }
+.nav-short { display: none; }
+
 /* ---------- PAGE LAYOUT ---------- */
 
 .main-container,
@@ -1021,6 +1037,10 @@ body.exam-active .avatar-container.avatar-container-large {
         letter-spacing: 0;
     }
 
+    .nav-group { gap: 4px; }
+    .nav-long { display: none; }
+    .nav-short { display: inline; }
+
     .main-container,
     .container {
         padding: 12px;
@@ -1344,6 +1364,21 @@ pre {
         justify-content: center;
     }
 
+    /* Phones: title on its own row, nav buttons in one row underneath. */
+    header .nav-group + h1 {
+        order: -1;
+        flex: 1 1 100%;
+        text-align: center;
+    }
+
+    header .nav-group {
+        flex: 1 1 auto;
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+    }
+
+    header .nav-group.nav-right { justify-content: flex-end; }
+
     .install-container {
         padding: 20px;
     }
@@ -1422,3 +1457,6 @@ body.feedback-test #examSetupInstructions {
     text-decoration: none;
     font-weight: bold;
 }
+
+.type-help-link { margin: 10px 0 0; font-size: 14px; }
+.type-help-link a { color: #23847b; }
