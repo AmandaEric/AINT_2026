@@ -30,7 +30,7 @@ Only public/ is served to browsers. Never put secrets or backend code there.
   finishes, the AI writes feedback (what went well, what to strengthen, a next step).
   The teacher can edit it, regenerate it, see a class overview, and release it.
   Students read it at public/feedback.html, through a private link shown when they
-  finish and saved on the Student page.
+  finish and saved on the Testing page.
 
 # AINT — setup
 

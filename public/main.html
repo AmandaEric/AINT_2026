@@ -6,15 +6,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AINT(Artificial Intelligence New Testing)</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="type-pages.css">
     <link rel="icon" type="image/png" href="aintIcon.png">
 
 </head>
 
 <body>
         <header class="hide-during-exam">
-            <a href="main.html" class="page-button">Student</a>
+            <nav class="nav-group" aria-label="Main">
+                <a href="main.html" class="page-button" aria-current="page">Testing</a>
+                <a href="assessments.html" class="page-button">Assessments</a>
+            </nav>
             <h1> Artificial Intelligent Testing Center </h1>
-            <a href="admin.html" class="page-button">Admin</a>
+            <nav class="nav-group nav-right" aria-label="Teachers">
+                <a href="admin.html" class="page-button">Admin</a>
+            </nav>
         
         </header>
 
@@ -40,6 +46,9 @@
                             question to help you explain more. At the end you get feedback, not a grade.
                         </p>
                     </div>
+                    <p class="type-help-link">
+                        Not sure what to expect? See <a href="#aboutTests">What to expect in a Test</a> below, or read about <a href="assessments.html">Assessments</a>.
+                    </p>
                     <div id="myFeedbackLinks" class="my-feedback-links" hidden></div>
                 </div>
                 <div id="extensionNotice" class="extension-notice hide-during-exam">
@@ -75,39 +84,13 @@
         </div>
 
             <div id="examSetupInstructions" class="exam-setup-instructions">
-                <h3>Before Starting Your AINT Exam</h3>
-
-                <h4>1. Open AINT in a new Chrome window</h4>
-                <ul>
-                    <li>Keep your original Chrome window open.</li>
-                    <li>Open a completely new Chrome window.</li>
-                    <li>Navigate to the AINT exam website in the new window.</li>
-                </ul>
-
-                <h4>2. Open your approved websites</h4>
-                <ul>
-                    <li>Return to your original Chrome window.</li>
-                    <li>Open each approved website in its own tab.</li>
-                    <li>Keep these tabs open during your exam.</li>
-                </ul>
-
-                <h4>3. Arrange your windows</h4>
-                <ul>
-                    <li>Keep AINT in its own separate window.</li>
-                    <li>Make sure the AINT window is maximized.</li>
-                    <li>Do not close either window during the exam.</li>
-                </ul>
-
-                <h4>4. Start your exam</h4>
-                <ul>
-                    <li>Make sure the AINT Exam Monitor extension is installed.</li>
-                    <li>Click Start Test when you are ready.</li>
-                </ul>
-
-                <p class="setup-warning">
-                    Important: Unapproved website activity may be recorded
-                    and included in your instructor's exam report.
-                </p>
+                <h3>Before you start</h3>
+                <ol class="setup-steps">
+                    <li>Open AINT in its own <strong>maximized</strong> Chrome window.</li>
+                    <li>Open your approved websites as tabs in a <strong>different</strong> window.</li>
+                    <li>Make sure the AINT extension is installed, then press <strong>Start Test</strong>.</li>
+                </ol>
+                <p class="setup-warning">Websites that aren't approved are reported to your teacher.</p>
             </div>
 
         <div class="question-output">
@@ -134,7 +117,7 @@
             <div class="word-count" id="wordCount" aria-live="polite">Words: 0</div> 
             <div class="test-controls">
                 <div class="timer">0:00</div>
-                <button class="start">Start</button>
+                <button class="start">Start Test</button>
             </div>
             <button class="evaluate" disabled>Submit Answer</button>
         </div>
@@ -154,6 +137,60 @@
             </div>
 
 
+
+    <main id="aboutTests" class="types graded about-tests hide-during-exam">
+        <section class="type-hero">
+            <p class="type-kicker">Graded</p>
+            <h2>What to expect in a Test</h2>
+            <p class="type-lead">
+                A Test counts toward your grade. It is watched, like a test in class:
+                the camera records you and the AINT extension checks which websites are open.
+            </p>
+            <ul class="facts">
+                <li><span class="yes">✓</span> You get a <strong>score</strong></li>
+                <li><span class="yes">✓</span> Needs the <strong>AINT Exam Monitor</strong> Chrome extension</li>
+                <li><span class="yes">✓</span> Your <strong>camera and microphone record</strong> your answers</li>
+                <li><span class="yes">✓</span> Your browser window must stay <strong>full size</strong></li>
+                <li><span class="yes">✓</span> Only websites your teacher approved. Other sites are <strong>reported</strong></li>
+                <li><span class="yes">✓</span> Your teacher shares your results later</li>
+            </ul>
+        </section>
+
+        <section class="ready">
+            <h3>During the test</h3>
+            <ol>
+                <li>Type your full name and the 4-letter code at the top of this page.</li>
+                <li>Tick the box to agree to being recorded, then press <strong>Start</strong>.</li>
+                <li>Answer each question out loud or by typing. The AI may ask a follow-up question to check what you know.</li>
+                <li>Stay in the test window. Leaving it, or opening a website that isn't approved, is reported to your teacher.</li>
+                <li>When you're done, press <strong>Stop Test</strong>.</li>
+            </ol>
+        </section>
+
+        <section class="faq">
+            <h3>Questions</h3>
+            <details>
+                <summary>When do I see my score?</summary>
+                <p>Your teacher checks the results first and shares them with you.</p>
+            </details>
+            <details>
+                <summary>What if the extension check fails?</summary>
+                <p>Make sure you are in Google Chrome and the AINT Exam Monitor extension is turned on, then reload this page.
+                   Follow the <a href="extension-install.html">installation instructions</a> if you haven't installed it yet.</p>
+            </details>
+            <details>
+                <summary>Can I take it again?</summary>
+                <p>Your teacher decides how many tries you get. If you run out of tries, ask your teacher.</p>
+            </details>
+            <details>
+                <summary>What if I close the page or lose my connection?</summary>
+                <p>Starting uses up a try, even if you don't finish. Don't refresh or close the page while
+                   you're answering. If something goes wrong, ask your teacher to reset your attempt.</p>
+            </details>
+        </section>
+
+        <p class="other-type">Taking something for practice with no score? See <a href="assessments.html">Assessments</a>.</p>
+    </main>
 
     <footer>
         <p>&copy; 2026 Artificial Intelligent Testing Center. All rights reserved.</p>

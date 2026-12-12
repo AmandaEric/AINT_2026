@@ -765,6 +765,7 @@ async function submitExam() {
         leaveFullscreen();
         clearExamSession();
         document.body.classList.remove("exam-active");
+        document.body.classList.add("exam-done");
 
         if (el.questionText) {
             el.questionText.textContent = "The exam is finished.";
@@ -802,7 +803,7 @@ async function submitExam() {
                     title.textContent = "Answers sent";
                     text.textContent =
                         "Your teacher will review your feedback first. Open this link later, " +
-                        "on this same computer, or find it under \"Your feedback\" on the Student page.";
+                        "on this same computer, or find it under \"Your feedback\" on the Testing page.";
                     a.textContent = "My feedback page";
                 }
 

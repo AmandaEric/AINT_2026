@@ -123,7 +123,7 @@
         const token = params.get("token");
 
         if (!/^[A-Z0-9]{4}$/.test(code) || !/^\d+$/.test(attempt || "") || !/^[a-f0-9]{64}$/i.test(token || "")) {
-            showStatus("Link not valid", "This feedback link is incomplete. Open it again from the Student page, under \"Your feedback\".");
+            showStatus("Link not valid", "This feedback link is incomplete. Open it again from the Testing page, under \"Your feedback\".");
             return;
         }
 
