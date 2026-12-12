@@ -765,6 +765,7 @@ async function submitExam() {
         leaveFullscreen();
         clearExamSession();
         document.body.classList.remove("exam-active");
+        document.body.classList.add("exam-done");
 
         if (el.questionText) {
             el.questionText.textContent = "The exam is finished.";

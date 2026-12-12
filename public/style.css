@@ -417,11 +417,47 @@ button:disabled {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-width: 105px;
-    min-height: 44px;
-    padding: 7px 14px;
+    min-width: 200px;
+    min-height: 58px;
+    margin: 12px auto;
+    padding: 10px 32px;
+    border: 2px solid #d9670b;
+    border-radius: 14px;
+    background: #fb801c;
+    box-shadow: 0 6px 16px rgba(251, 128, 28, 0.35);
     font-family: "Bebas Neue", sans-serif;
-    font-size: 21px;
+    font-size: 30px;
+    letter-spacing: 1.5px;
+    transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.start:hover:not(:disabled) {
+    background: #e86f0d;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(251, 128, 28, 0.45);
+}
+
+.start:active:not(:disabled) {
+    background: #d9670b;
+    transform: translateY(1px);
+}
+
+/* While the exam runs it becomes a quieter "Stop Test" so it isn't hit by accident. */
+body.exam-active .start {
+    min-width: 140px;
+    min-height: 44px;
+    padding: 7px 18px;
+    border-color: #c0392b;
+    background: #fff;
+    color: #c0392b;
+    box-shadow: none;
+    font-size: 22px;
+}
+
+body.exam-active .start:hover:not(:disabled) {
+    background: #fdecea;
+    transform: none;
+    box-shadow: none;
 }
 
 /* ---------- AI AVATAR ---------- */
@@ -606,6 +642,17 @@ button:disabled {
     text-align: center;
 }
 
+/* The question and replay button share the first row; the AI message gets
+   its own row underneath so it can't squeeze the question into a thin column. */
+.question-output {
+    flex-wrap: wrap;
+}
+
+.question-output .evaluation {
+    flex: 1 1 100%;
+    margin-top: 4px;
+}
+
 /* ---------- EXAM INSTRUCTIONS ---------- */
 
 .exam-setup-instructions {
@@ -633,6 +680,17 @@ button:disabled {
 
 .exam-setup-instructions li {
     margin-bottom: 5px;
+}
+
+.exam-setup-instructions .setup-steps {
+    margin: 8px 0 12px;
+    padding-left: 22px;
+}
+
+.exam-setup-instructions .setup-warning {
+    margin-bottom: 0;
+    padding: 8px 12px;
+    font-size: 14px;
 }
 
 .setup-warning {
@@ -1425,7 +1483,13 @@ body.feedback-test .proctored-info,
 body.feedback-test .consent,
 body.feedback-test #extensionNotice,
 body.feedback-test #examSetupInstructions,
-body.feedback-test #aboutTests {
+body.feedback-test #aboutTests,
+body.exam-done #aboutTests,
+body.exam-done #examSetupInstructions,
+body.exam-done .proctored-info,
+body.exam-done .consent,
+body.exam-done .type-help-link,
+body.exam-done .start {
     display: none !important;
 }
 
