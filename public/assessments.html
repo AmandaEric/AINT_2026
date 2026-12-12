@@ -6,10 +6,11 @@
     <title>AINT - Assessments</title>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="type-pages.css">
+    <link rel="stylesheet" href="feedback.css">
     <link rel="icon" type="image/png" href="aintIcon.png">
 </head>
-<body>
-    <header>
+<body class="assessment-page feedback-test" data-page="assessments">
+    <header class="hide-during-exam">
         <nav class="nav-group" aria-label="Main">
             <a href="main.html" class="page-button">Testing</a>
             <a href="assessments.html" class="page-button" aria-current="page">Assessments</a>
@@ -20,7 +21,66 @@
         </nav>
     </header>
 
-    <main class="types feedback">
+    <div class="main-container assessment-runner">
+        <div class="exam-info assessment-start hide-during-exam" id="examInfo">
+            <h2>Start an assessment</h2>
+            <input class="student-name" type="text" placeholder="Your full name" autocomplete="name">
+            <input class="test-code" type="text" placeholder="Assessment code" autocomplete="off">
+            <p class="pills">
+                <span class="pill">No score</span>
+                <span class="pill">No camera</span>
+                <span class="pill">Feedback at the end</span>
+            </p>
+            <p id="wrongPageNote" class="wrong-page-note" hidden>
+                That code is for a graded <strong>test</strong>.
+                <a href="main.html" id="wrongPageLink">Take it on the Testing page</a>.
+            </p>
+            <div id="myFeedbackLinks" class="my-feedback-links" hidden></div>
+        </div>
+
+        <div class="question-image-container">
+            <img id="question-image" alt="Image for this question" hidden>
+        </div>
+
+        <div class="question-output">
+            <button id="replayButton" class="replay-btn" type="button"
+                    title="Replay question audio" aria-label="Replay question audio">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 12a9 9 0 1 0 3-6.7"/>
+                    <polyline points="3 4 3 10 9 10"/>
+                </svg>
+            </button>
+            <p class="question-text"></p>
+            <div class="evaluation">
+                <p>Your questions will appear here when you start.</p>
+            </div>
+        </div>
+
+        <div class="response-container">
+            <h3>Your Answer</h3>
+            <div class="response-row">
+                <button class="listen" disabled>Start Listening</button>
+                <textarea class="response" placeholder="Your spoken answer will appear here..." disabled></textarea>
+            </div>
+            <div class="word-count" id="wordCount" aria-live="polite">Words: 0</div>
+            <div class="test-controls">
+                <div class="timer">0:00</div>
+                <button class="start">Start Assessment</button>
+            </div>
+            <button class="evaluate" disabled>Submit Answer</button>
+        </div>
+    </div>
+
+    <div id="reading-material-container" class="reading-material-container" hidden>
+        <h2>Reading Material</h2>
+        <p>Read the document below before answering the questions.</p>
+        <iframe id="reading-material-viewer" title="Reading Material" width="100%" height="600"></iframe>
+    </div>
+
+    <main id="assessmentResults" class="report assessment-results" aria-live="polite" hidden></main>
+
+    <section id="aboutAssessments" class="types feedback about-assessments hide-during-exam">
         <section class="type-hero">
             <p class="type-kicker">Practice</p>
             <h2>Assessments</h2>
@@ -42,11 +102,10 @@
             <h3>How it works</h3>
             <ol>
                 <li>Any up-to-date browser works, on a computer or tablet.</li>
-                <li>Type your full name and the 4-letter code on the <a href="main.html">Testing page</a>.
-                    You'll see the labels "Feedback assessment · No score · No camera".</li>
-                <li>Press <strong>Start</strong> and answer each question out loud or by typing.</li>
+                <li>Type your full name and the 4-letter code at the top of this page.</li>
+                <li>Press <strong>Start Assessment</strong> and answer each question out loud or by typing.</li>
                 <li>Try to explain your thinking. If the AI gives you a hint, use it to add more detail.</li>
-                <li>When you're done, press <strong>Stop Test</strong>.</li>
+                <li>When you're done, press <strong>Finish Assessment</strong>.</li>
             </ol>
         </section>
 
@@ -70,12 +129,13 @@
             </details>
             <details>
                 <summary>Where do I find my feedback later?</summary>
-                <p>When you finish, you get a link to your feedback page. It is also saved under
-                   "Your feedback" on the Testing page, on the same computer and browser you used.</p>
+                <p>Your feedback appears on this page as soon as you finish. A link to it is also saved under
+                   "Your feedback" at the top of this page, on the same computer and browser you used.</p>
             </details>
             <details>
-                <summary>Why does it say "Not ready yet"?</summary>
-                <p>Some teachers read the feedback before you see it. Check back later, or ask your teacher.</p>
+                <summary>Why don't I see my feedback yet?</summary>
+                <p>Some teachers read the feedback before you see it. You'll still see your questions and answers
+                   right away, and the feedback appears at your feedback link once your teacher releases it.</p>
             </details>
             <details>
                 <summary>Can I take it again?</summary>
@@ -83,12 +143,23 @@
             </details>
         </section>
 
-        <p class="other-type">Taking a graded test with a score? See <a href="main.html#aboutTests">What to expect in a Test</a>.</p>
-        <p class="types-cta"><a href="main.html" class="cta-button">Go to the Testing page</a></p>
-    </main>
+        <p class="other-type">Taking a graded test with a score? Use the <a href="main.html">Testing page</a>.</p>
+    </section>
 
     <footer>
         <p>&copy; 2026 Artificial Intelligent Testing Center. All rights reserved.</p>
     </footer>
+
+    <!-- Same scripts as the Testing page; feedback.js draws the report. -->
+    <script src="js/core.js"></script>
+    <script src="js/proctoring.js"></script>
+    <script src="js/recorder.js"></script>
+    <script src="js/avatar-speech.js"></script>
+    <script src="js/student-voice.js"></script>
+    <script src="js/feedback.js"></script>
+    <script src="js/student-exam.js"></script>
+    <script src="js/admin-login.js"></script>
+    <script src="js/admin-tests.js"></script>
+    <script src="js/main.js"></script>
 </body>
 </html>

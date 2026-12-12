@@ -108,7 +108,7 @@
 
     function resetFeedbackSettings() {
         document.querySelectorAll('input[name="feedbackRelease"]').forEach((radio) => {
-            radio.checked = radio.value === "REVIEW";
+            radio.checked = radio.value === "IMMEDIATE";
         });
         if ($("showExamples")) $("showExamples").checked = true;
         if ($("feedbackLevel")) $("feedbackLevel").value = "";
@@ -1020,8 +1020,9 @@
 
         const help = document.createElement("p");
         help.className = "created-help";
-        help.textContent =
-            "Students enter this code on the Testing page. You can see results under My tests and results.";
+        help.textContent = testType === "FEEDBACK"
+            ? "Students enter this code on the Assessments page. You can see results under My tests and results."
+            : "Students enter this code on the Testing page. You can see results under My tests and results.";
 
         box.append(title, codeRow, help);
 

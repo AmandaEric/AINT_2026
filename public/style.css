@@ -1522,3 +1522,98 @@ body.exam-done .start {
 
 .type-help-link { margin: 10px 0 0; font-size: 14px; }
 .type-help-link a { color: #23847b; }
+
+/* ---------- ASSESSMENTS PAGE (assessments.html) ---------- */
+
+.assessment-runner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.exam-info.assessment-start {
+    box-sizing: border-box;
+    align-items: stretch;
+    max-width: 520px;
+    margin: 16px auto 10px;
+    padding: 20px 24px;
+    border: 1px solid #dfe8e6;
+    border-top: 6px solid #23847b;
+    border-radius: 16px;
+    background: #fff;
+}
+
+.assessment-start h2 {
+    margin: 0 0 4px;
+    font-family: Arial, sans-serif;
+    font-size: 22px;
+    color: #1f2a2e;
+    text-align: center;
+}
+
+.assessment-start .student-name,
+.assessment-start .test-code {
+    box-sizing: border-box;
+    max-width: none;
+    padding: 11px 12px;
+    font-size: 17px;
+}
+
+.assessment-start .pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin: 2px 0 0;
+}
+
+.assessment-start .pill {
+    background: #e5f4f1;
+    color: #1e6f67;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-family: Arial, sans-serif;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.wrong-page-note {
+    margin: 4px 0 0;
+    padding: 10px 12px;
+    border: 1px solid #f3c58f;
+    border-radius: 10px;
+    background: #fff4e6;
+    color: #6b3d00;
+    font-family: Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.4;
+}
+
+.wrong-page-note a { color: #b35400; font-weight: bold; }
+
+.assessment-results { scroll-margin-top: 12px; }
+.assessment-results .feedback-link {
+    display: inline-block;
+    margin-top: 10px;
+    background: #23847b;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 10px;
+    text-decoration: none;
+}
+
+.about-assessments { margin-top: 36px; }
+
+/* Once the assessment is finished, only the report is left on the page. */
+body.assessment-page.exam-done .assessment-runner,
+body.assessment-page.exam-done #aboutAssessments,
+body.assessment-page.exam-done #reading-material-container {
+    display: none !important;
+}
+
+@media print {
+    body.assessment-page header,
+    body.assessment-page footer,
+    body.assessment-page .assessment-runner,
+    body.assessment-page #aboutAssessments { display: none !important; }
+}

@@ -11,7 +11,7 @@
 
 </head>
 
-<body>
+<body data-page="testing">
         <header class="hide-during-exam">
             <nav class="nav-group" aria-label="Main">
                 <a href="main.html" class="page-button" aria-current="page">Testing</a>
@@ -35,21 +35,14 @@
                         <input type="checkbox" id="cameraConsent">
                         I agree to be recorded by my camera and microphone (video and audio) while I answer questions.
                     </label>
-                    <div class="feedback-test-info" hidden>
-                        <p class="pills">
-                            <span class="pill">Feedback assessment</span>
-                            <span class="pill">No score</span>
-                            <span class="pill">No camera</span>
-                        </p>
-                        <p>
-                            Answer each question out loud or by typing. The AI may ask a follow-up
-                            question to help you explain more. At the end you get feedback, not a grade.
-                        </p>
-                    </div>
-                    <p class="type-help-link">
-                        Not sure what to expect? See <a href="#aboutTests">What to expect in a Test</a> below, or read about <a href="assessments.html">Assessments</a>.
+                    <p id="wrongPageNote" class="wrong-page-note" hidden>
+                        That code is for an <strong>assessment</strong>.
+                        <a href="assessments.html" id="wrongPageLink">Take it on the Assessments page</a>.
                     </p>
-                    <div id="myFeedbackLinks" class="my-feedback-links" hidden></div>
+                    <p class="type-help-link">
+                        Not sure what to expect? See <a href="#aboutTests">What to expect in a Test</a> below.
+                        Taking an assessment? Use the <a href="assessments.html">Assessments page</a>.
+                    </p>
                 </div>
                 <div id="extensionNotice" class="extension-notice hide-during-exam">
                     <h3>Chrome Extension Required</h3>

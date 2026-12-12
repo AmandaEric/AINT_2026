@@ -1,7 +1,12 @@
 /*
- * feedback.js - shows a student their feedback for a feedback assessment.
- * The link carries the test code, attempt and the attempt's secret token
- * in the #fragment, so the token is never sent in a web address.
+ * feedback.js - draws a student's feedback report for a feedback assessment.
+ *
+ * Used in two places:
+ *  - feedback.html: reads the link's #fragment (test code, attempt and the
+ *    attempt's secret token, so the token is never sent in a web address)
+ *    and loads the report into #report.
+ *  - assessments.html: student-exam.js calls window.AintReport to show the
+ *    report right after the student finishes.
  */
 (function () {
     const BACKEND_URL =
@@ -9,7 +14,7 @@
             ? "http://localhost:3000"
             : "";
 
-    const report = document.getElementById("report");
+    let report = document.getElementById("report");
 
     function el(tag, className, text) {
         const node = document.createElement(tag);
@@ -32,7 +37,7 @@
         return ul;
     }
 
-    function render(data) {
+    function render(data, options = {}) {
         report.replaceChildren();
 
         const firstName = String(data.studentName || "").split(" ")[0];
@@ -110,11 +115,76 @@
         const print = el("button", "", "Print / Save as PDF");
         print.type = "button";
         print.addEventListener("click", () => window.print());
-        const done = el("a", "", "Done");
-        done.href = "main.html";
+        const done = el("a", "", options.doneText || "Done");
+        done.href = options.doneHref || "assessments.html";
         actions.append(print, done);
         report.appendChild(actions);
     }
+
+    // Shown when the feedback isn't ready yet (the teacher reviews it first,
+    // or the AI could not write it): the student still sees what they said.
+    function renderAnswers(info, options = {}) {
+        report.replaceChildren();
+
+        const status = el("div", "report-status");
+        status.appendChild(el("h2", "", info.title || "Answers sent"));
+        status.appendChild(el("p", "", info.message || ""));
+        if (info.link) {
+            const a = el("a", "feedback-link", "My feedback page");
+            a.href = info.link;
+            status.appendChild(a);
+        }
+        report.appendChild(status);
+
+        (info.questions || []).forEach((q, index) => {
+            const card = el("section", "report-question");
+            card.appendChild(el("h4", "", `${index + 1}. ${q.question || ""}`));
+            if (!q.answers || !q.answers.length) {
+                card.appendChild(el("p", "said", "You did not answer this question."));
+            }
+            (q.answers || []).forEach((a) => {
+                const said = el("p", "said");
+                if (a.question && a.question.trim() !== String(q.question || "").trim()) {
+                    said.appendChild(el("span", "asked", `Follow-up: ${a.question}`));
+                }
+                said.append(`You said: “${a.answer}”`);
+                card.appendChild(said);
+            });
+            report.appendChild(card);
+        });
+
+        const actions = el("div", "report-actions");
+        const done = el("a", "", options.doneText || "Done");
+        done.href = options.doneHref || "assessments.html";
+        actions.appendChild(done);
+        report.appendChild(actions);
+    }
+
+    // Asks the server for a finished report. Returns the data, or null.
+    async function fetchReport(code, attempt, token) {
+        const response = await fetch(
+            `${BACKEND_URL}/api/tests/${encodeURIComponent(code)}/attempts/${attempt}/report`,
+            {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ attemptToken: token }),
+            }
+        );
+        const data = await response.json().catch(() => ({}));
+        return { ok: response.ok && data.success, data };
+    }
+
+    window.AintReport = {
+        fetchReport,
+        render(container, data, options) {
+            report = container;
+            render(data, options);
+        },
+        renderAnswers(container, info, options) {
+            report = container;
+            renderAnswers(info, options);
+        },
+    };
 
     async function load() {
         const params = new URLSearchParams(location.hash.slice(1));
@@ -123,22 +193,14 @@
         const token = params.get("token");
 
         if (!/^[A-Z0-9]{4}$/.test(code) || !/^\d+$/.test(attempt || "") || !/^[a-f0-9]{64}$/i.test(token || "")) {
-            showStatus("Link not valid", "This feedback link is incomplete. Open it again from the Testing page, under \"Your feedback\".");
+            showStatus("Link not valid", "This feedback link is incomplete. Open it again from the Assessments page, under \"Your feedback\".");
             return;
         }
 
         try {
-            const response = await fetch(
-                `${BACKEND_URL}/api/tests/${encodeURIComponent(code)}/attempts/${attempt}/report`,
-                {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ attemptToken: token }),
-                }
-            );
-            const data = await response.json().catch(() => ({}));
+            const { ok, data } = await fetchReport(code, attempt, token);
 
-            if (!response.ok || !data.success) {
+            if (!ok) {
                 showStatus("Feedback not available", data.error || "This feedback could not be loaded.");
                 return;
             }
@@ -154,5 +216,6 @@
         }
     }
 
-    load();
+    // Only feedback.html loads a report from its link.
+    if (report) load();
 })();
