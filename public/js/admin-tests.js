@@ -1021,7 +1021,7 @@
         const help = document.createElement("p");
         help.className = "created-help";
         help.textContent =
-            "Students enter this code on the Student page. You can see results under My tests and results.";
+            "Students enter this code on the Testing page. You can see results under My tests and results.";
 
         box.append(title, codeRow, help);
 

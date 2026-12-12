@@ -802,7 +802,7 @@ async function submitExam() {
                     title.textContent = "Answers sent";
                     text.textContent =
                         "Your teacher will review your feedback first. Open this link later, " +
-                        "on this same computer, or find it under \"Your feedback\" on the Student page.";
+                        "on this same computer, or find it under \"Your feedback\" on the Testing page.";
                     a.textContent = "My feedback page";
                 }
 

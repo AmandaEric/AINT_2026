@@ -1424,7 +1424,8 @@ pre {
 body.feedback-test .proctored-info,
 body.feedback-test .consent,
 body.feedback-test #extensionNotice,
-body.feedback-test #examSetupInstructions {
+body.feedback-test #examSetupInstructions,
+body.feedback-test #aboutTests {
     display: none !important;
 }
 

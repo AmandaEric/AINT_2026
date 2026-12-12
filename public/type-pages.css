@@ -85,3 +85,6 @@
     .type-hero, .ready, .faq { padding: 18px; }
     .types h2 { font-size: 25px; }
 }
+
+/* On the Testing page the section sits below the exam area. */
+.about-tests { margin-top: 36px; scroll-margin-top: 16px; }
