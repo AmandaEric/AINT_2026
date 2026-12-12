@@ -113,6 +113,25 @@
         if ($("showExamples")) $("showExamples").checked = true;
         if ($("feedbackLevel")) $("feedbackLevel").value = "";
         if ($("feedbackTone")) $("feedbackTone").value = "encouraging";
+        if ($("feedbackPerQuestion")) $("feedbackPerQuestion").checked = false;
+        syncPerQuestionSetting();
+    }
+
+    // Feedback after each question isn't reviewed by the teacher, so it can
+    // only be turned on when feedback is shown right away.
+    function syncPerQuestionSetting() {
+        const box = $("feedbackPerQuestion");
+        if (!box) return;
+        const release = document.querySelector('input[name="feedbackRelease"]:checked');
+        const immediate = !release || release.value === "IMMEDIATE";
+        box.disabled = !immediate;
+        if (!immediate) box.checked = false;
+        box.closest("label")?.classList.toggle("is-disabled", !immediate);
+        if ($("perQuestionHelp")) {
+            $("perQuestionHelp").textContent = immediate
+                ? "After each question, students see a short note: what went well and how to make it stronger."
+                : "Only available with \"Right away\", because these notes are shown before you can review them.";
+        }
     }
 
     function loadFeedbackSettings(test) {
@@ -122,6 +141,8 @@
         if ($("showExamples")) $("showExamples").checked = test.showExamples !== false;
         if ($("feedbackLevel")) $("feedbackLevel").value = test.feedbackLevel || "";
         if ($("feedbackTone")) $("feedbackTone").value = test.feedbackTone || "encouraging";
+        if ($("feedbackPerQuestion")) $("feedbackPerQuestion").checked = Boolean(test.feedbackPerQuestion);
+        syncPerQuestionSetting();
     }
 
     function getFeedbackSettings() {
@@ -132,6 +153,8 @@
             show_examples: $("showExamples") ? $("showExamples").checked : true,
             feedback_level: $("feedbackLevel")?.value || "",
             feedback_tone: $("feedbackTone")?.value || "encouraging",
+            feedback_per_question: Boolean($("feedbackPerQuestion")?.checked &&
+                (!release || release.value === "IMMEDIATE")),
         };
     }
 
@@ -2747,6 +2770,12 @@ function renderProctoringReport(events, container) {
             $("maxAttempts").min = 1;
             $("maxAttempts").max = MAX_ATTEMPTS_LIMIT;
         }
+
+        // Feedback after each question depends on "Right away".
+        document.querySelectorAll('input[name="feedbackRelease"]').forEach((radio) => {
+            radio.addEventListener("change", syncPerQuestionSetting);
+        });
+        syncPerQuestionSetting();
 
         // Graded exam or feedback assessment.
         document.querySelectorAll('input[name="testType"]').forEach((radio) => {

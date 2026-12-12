@@ -672,6 +672,9 @@ bindEvent(el.startButton, "click", async () => {
             }
 
             // Save the approved websites returned by the backend.
+            // Assessments can show a short note after each question.
+            exam.feedbackPerQuestion = exam.isFeedback && Boolean(data.feedbackPerQuestion);
+
             exam.allowedTabs = Array.isArray(data.allowedTabs)
                 ? data.allowedTabs
                 : [];
@@ -1192,6 +1195,7 @@ async function handleEvaluate() {
             exam.current.pendingFollowUp = null;
 
             // No follow-up is needed. Let the student continue.
+            await showQuestionFeedback();
             awaitingNext = true;
             setEvaluateLabel();
         }
@@ -1255,11 +1259,78 @@ async function handleFollowUpAnswer() {
         el.evaluationBox.innerHTML = "";
     }
 
+    await showQuestionFeedback();
     awaitingNext = true;
     setEvaluateLabel();
 
     if (el.evaluateButton) {
         el.evaluateButton.disabled = false;
+    }
+}
+
+// Assessments with "feedback after each question": once a question is
+// finished (including any follow-up), show a short note before moving on.
+// If the AI can't write it, say so and let the student carry on.
+async function showQuestionFeedback() {
+    if (!exam.isFeedback || !exam.feedbackPerQuestion || !exam.current || !el.evaluationBox) {
+        return;
+    }
+
+    const current = exam.current;
+    const box = el.evaluationBox;
+    const make = (tag, className, text) => {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+    };
+
+    if (el.evaluateButton) el.evaluateButton.disabled = true;
+    box.replaceChildren(make("p", "question-note-status", "Writing feedback on your answer..."));
+
+    try {
+        const response = await fetch(
+            `${BACKEND_URL}/api/tests/${encodeURIComponent(exam.testCode)}/attempts/${exam.attemptId}/question-feedback`,
+            {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    attemptToken: exam.attemptToken,
+                    questionId: current.id,
+                    exchanges: current.exchanges || [],
+                }),
+            }
+        );
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.success) throw new Error(data.error || `Server responded with ${response.status}`);
+        if (exam.current !== current) return;
+
+        const note = make("div", "question-note");
+        note.appendChild(make("h4", "", "Feedback on this question"));
+        if (data.wentWell) {
+            const good = make("div", "went-well");
+            good.append(make("strong", "", "What went well"), make("p", "", data.wentWell));
+            note.appendChild(good);
+        }
+        if (data.strengthen) {
+            const grow = make("div", "strengthen");
+            grow.append(make("strong", "", "To make it stronger"), make("p", "", data.strengthen));
+            note.appendChild(grow);
+        }
+        if (data.exampleAnswer) {
+            const example = make("div", "example");
+            example.append(make("strong", "", "Example of a strong answer"), make("p", "", data.exampleAnswer));
+            note.appendChild(example);
+        }
+        box.replaceChildren(note);
+    } catch (error) {
+        console.error("QUESTION FEEDBACK ERROR:", error);
+        if (exam.current === current) {
+            box.replaceChildren(make("p", "question-note-status",
+                "Feedback for this question couldn't be written right now. You'll still get your full feedback at the end."));
+        }
+    } finally {
+        if (el.evaluateButton) el.evaluateButton.disabled = false;
     }
 }
 

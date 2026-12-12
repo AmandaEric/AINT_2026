@@ -1617,3 +1617,28 @@ body.assessment-page.exam-done #reading-material-container {
     body.assessment-page .assessment-runner,
     body.assessment-page #aboutAssessments { display: none !important; }
 }
+
+/* Assessments: short note after each question */
+.question-note {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 4px auto 0;
+    max-width: 760px;
+    text-align: left;
+    font-family: Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+}
+.question-note h4 { grid-column: 1 / -1; margin: 0; font-size: 16px; color: #1f2a2e; text-align: center; }
+.question-note > div { border-radius: 10px; padding: 10px 12px; }
+.question-note p { margin: 2px 0 0; }
+.question-note .went-well { background: #eef8f1; }
+.question-note .strengthen { background: #fff4e6; }
+.question-note .example { grid-column: 1 / -1; background: #f5fbfa; border: 1px dashed #4db6ac; }
+.question-note .example strong { color: #23847b; }
+.question-note-status { color: #4b5a5e; font-style: italic; }
+
+@media (max-width: 600px) {
+    .question-note { grid-template-columns: 1fr; }
+}

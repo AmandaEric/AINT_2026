@@ -34,6 +34,9 @@ Only public/ is served to browsers. Never put secrets or backend code there.
   student sees their questions and answers, and the feedback appears at their private
   link (public/feedback.html) once released. The teacher can edit it, regenerate it,
   see a class overview, and release it.
+  Teachers can also turn on "Also give feedback after each question" (only with
+  "Right away", since those notes are not reviewed): after each question the student
+  sees a short note on what went well and how to make it stronger.
 
 Each page sends a code of the other kind to the right page.
 
