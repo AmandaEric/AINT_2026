@@ -5,12 +5,12 @@
     margin: 32px auto 48px;
     padding: 0 20px;
     font-family: Arial, Helvetica, sans-serif;
-    color: #1f2a2e;
+    color: #1c2f45;
 }
 
 .report-status {
     background: #fff;
-    border: 2px solid #4db6ac;
+    border: 2px solid #223e5b;
     border-radius: 16px;
     padding: 26px 30px;
     font-size: 17px;
@@ -19,7 +19,7 @@
 .report-status h2 { margin: 0 0 8px; }
 
 .hero {
-    background: linear-gradient(135deg, #23847b, #3aa79c);
+    background: linear-gradient(135deg, #223e5b, #2d5277);
     color: #fff;
     border-radius: 16px;
     padding: 24px 28px;
@@ -30,7 +30,7 @@
 .report-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
 .report-box {
     background: #fff;
-    border: 1px solid #dfe8e6;
+    border: 1px solid #efe1cf;
     border-radius: 14px;
     padding: 18px 20px;
 }
@@ -51,7 +51,7 @@
 
 .report-question {
     background: #fff;
-    border: 1px solid #dfe8e6;
+    border: 1px solid #efe1cf;
     border-radius: 14px;
     padding: 18px 22px;
     margin-top: 16px;
@@ -69,25 +69,25 @@
 .said .asked { display: block; font-style: normal; font-size: 13px; color: #5b6b70; margin-bottom: 2px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; line-height: 1.5; }
 .pair div { border-radius: 10px; padding: 10px 12px; }
-.pair .went-well { background: #eef8f1; }
-.pair .strengthen { background: #fff4e6; }
+.pair .went-well { background: #e9f4ee; }
+.pair .strengthen { background: #f2e7d3; }
 .pair strong { display: block; margin-bottom: 2px; }
 .example {
     margin-top: 12px;
-    border: 1px dashed #4db6ac;
+    border: 1px dashed #223e5b;
     border-radius: 10px;
     padding: 10px 14px;
-    background: #f4faf9;
+    background: #fcf8f3;
     line-height: 1.5;
 }
-.example strong { color: #23847b; }
+.example strong { color: #223e5b; }
 
 .report-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; margin-top: 24px; }
 .report-actions button,
 .report-actions a {
     background: #fff;
-    color: #23847b;
-    border: 2px solid #23847b;
+    color: #223e5b;
+    border: 2px solid #223e5b;
     border-radius: 10px;
     padding: 10px 20px;
     font: 15px/1.2 Arial, Helvetica, sans-serif;
@@ -105,5 +105,5 @@
 @media print {
     header, footer, .report-actions { display: none !important; }
     .report { margin: 0; }
-    .hero { color: #000; background: none; border: 2px solid #23847b; }
+    .hero { color: #000; background: none; border: 2px solid #223e5b; }
 }
