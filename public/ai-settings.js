@@ -208,6 +208,7 @@ async function loadAISettings() {
 
             if (providerRadio) {
                 providerRadio.checked = true;
+                showModelExample(modelInput, settings.provider);
             }
         }
 
@@ -225,6 +226,7 @@ async function loadAISettings() {
         if (settings.backupProvider) {
             backupProviderSelect.value =
                 settings.backupProvider;
+            showModelExample(backupModelInput, settings.backupProvider);
         }
 
         // Never retrieve or display saved API keys.
@@ -658,6 +660,37 @@ testDatabaseButton.addEventListener(
 );
 
 
+
+// Example model names, shown as a hint when a provider is picked.
+const MODEL_EXAMPLES = {
+    gemini: "gemini-2.5-flash",
+    openai: "gpt-4.1-mini",
+    anthropic: "claude-opus-5-5",
+    groq: "llama-3.3-70b-versatile",
+    openrouter: "openai/gpt-4.1-mini",
+    mistral: "mistral-large-latest",
+    deepseek: "deepseek-chat",
+    xai: "grok-4",
+    together: "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+    fireworks: "accounts/fireworks/models/llama-v3p3-70b-instruct",
+    cerebras: "llama-3.3-70b"
+};
+
+function showModelExample(input, provider) {
+    if (input && MODEL_EXAMPLES[provider]) {
+        input.placeholder = "Example: " + MODEL_EXAMPLES[provider];
+    }
+}
+
+document.querySelectorAll('input[name="provider"]').forEach((radio) => {
+    radio.addEventListener("change", () =>
+        showModelExample(modelInput, radio.value)
+    );
+});
+
+backupProviderSelect.addEventListener("change", () =>
+    showModelExample(backupModelInput, backupProviderSelect.value)
+);
 
 testEmailButton.addEventListener("click", testEmailConnection);
 saveEmailButton.addEventListener("click", saveEmailSettings);

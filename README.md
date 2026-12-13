@@ -82,7 +82,7 @@ recognition needs localhost or https to get microphone permission.
    grades a graded exam, or writes feedback for a feedback assessment. Teachers see
    the results, recordings, photos and monitoring reports under My tests and results.
 
-The AI provider (Gemini, OpenAI, Groq or OpenRouter, with an optional backup) is chosen
+The AI provider (Google Gemini, OpenAI, Anthropic Claude, Groq, OpenRouter, Mistral AI, DeepSeek, xAI Grok, Together AI, Fireworks AI or Cerebras, with an optional backup) is chosen
 on the AI and database settings page, not in .env.
 
 There is no talking avatar: questions and follow-ups are shown as text only. Some

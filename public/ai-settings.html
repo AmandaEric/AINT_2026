@@ -217,6 +217,13 @@
 
                 <div class="provider-option">
                     <input type="radio" name="provider"
+                        id="anthropic" value="anthropic">
+                    <label for="anthropic">Anthropic Claude</label>
+                    <p>Anthropic's Claude models.</p>
+                </div>
+
+                <div class="provider-option">
+                    <input type="radio" name="provider"
                         id="groq" value="groq">
                     <label for="groq">Groq</label>
                     <p>Fast AI model inference.</p>
@@ -227,6 +234,48 @@
                         id="openrouter" value="openrouter">
                     <label for="openrouter">OpenRouter</label>
                     <p>Access models from multiple providers.</p>
+                </div>
+
+                <div class="provider-option">
+                    <input type="radio" name="provider"
+                        id="mistral" value="mistral">
+                    <label for="mistral">Mistral AI</label>
+                    <p>Mistral's models, based in Europe.</p>
+                </div>
+
+                <div class="provider-option">
+                    <input type="radio" name="provider"
+                        id="deepseek" value="deepseek">
+                    <label for="deepseek">DeepSeek</label>
+                    <p>Low-cost models. Cannot read photo answers.</p>
+                </div>
+
+                <div class="provider-option">
+                    <input type="radio" name="provider"
+                        id="xai" value="xai">
+                    <label for="xai">xAI Grok</label>
+                    <p>xAI's Grok models.</p>
+                </div>
+
+                <div class="provider-option">
+                    <input type="radio" name="provider"
+                        id="together" value="together">
+                    <label for="together">Together AI</label>
+                    <p>Open models such as Llama and Qwen.</p>
+                </div>
+
+                <div class="provider-option">
+                    <input type="radio" name="provider"
+                        id="fireworks" value="fireworks">
+                    <label for="fireworks">Fireworks AI</label>
+                    <p>Fast hosting for open models.</p>
+                </div>
+
+                <div class="provider-option">
+                    <input type="radio" name="provider"
+                        id="cerebras" value="cerebras">
+                    <label for="cerebras">Cerebras</label>
+                    <p>Very fast open models.</p>
                 </div>
 
             </div>
@@ -253,7 +302,12 @@
                 type="text"
                 id="model"
                 placeholder="Example: gemini-2.5-flash"
+                aria-describedby="modelHint"
             >
+
+            <p class="description" id="modelHint">
+                Copy the exact model name from your provider's website.
+            </p>
 
             <p class="description">
                 Your API key will be stored securely by the AINT server.
@@ -280,8 +334,15 @@
                 <option value="">No backup provider</option>
                 <option value="gemini">Google Gemini</option>
                 <option value="openai">OpenAI</option>
+                <option value="anthropic">Anthropic Claude</option>
                 <option value="groq">Groq</option>
                 <option value="openrouter">OpenRouter</option>
+                <option value="mistral">Mistral AI</option>
+                <option value="deepseek">DeepSeek</option>
+                <option value="xai">xAI Grok</option>
+                <option value="together">Together AI</option>
+                <option value="fireworks">Fireworks AI</option>
+                <option value="cerebras">Cerebras</option>
             </select>
 
             <label for="backupModel">
