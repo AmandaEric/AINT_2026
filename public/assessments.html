@@ -21,7 +21,8 @@
         </nav>
     </header>
 
-    <div class="main-container assessment-runner">
+    <div class="main-container assessment-runner" role="main">
+        <h1 class="exam-heading">Assessment in progress</h1>
         <section class="assessment-welcome hide-during-exam">
             <svg class="welcome-art" viewBox="0 0 120 96" aria-hidden="true">
                 <rect x="6" y="10" width="76" height="52" rx="16" fill="#e9f4ee"/>
@@ -34,7 +35,7 @@
                 <path d="M72 56 l8 8 l16 -16" fill="none" stroke="#f69176" stroke-width="6"
                       stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
-            <h2>Ready to practise?</h2>
+            <h2>Ready to practice?</h2>
             <p>
                 No grades and no camera. Answer in your own words, take your time,
                 and get friendly feedback that helps you learn.
@@ -86,7 +87,7 @@
         </div>
 
         <div class="response-container">
-            <h3>Your Answer</h3>
+            <h2 class="answer-heading">Your Answer</h2>
             <div class="response-row">
                 <button class="listen" disabled>Start Listening</button>
                 <textarea class="response" placeholder="Speak or type your answer here..." disabled></textarea>
@@ -106,9 +107,9 @@
         <iframe id="reading-material-viewer" title="Reading Material" width="100%" height="600"></iframe>
     </div>
 
-    <main id="assessmentResults" class="report assessment-results" aria-live="polite" hidden></main>
+    <section id="assessmentResults" role="main" class="report assessment-results" aria-live="polite" hidden></section>
 
-    <section id="aboutAssessments" class="types feedback about-assessments hide-during-exam">
+    <section aria-label="About assessments" id="aboutAssessments" class="types feedback about-assessments hide-during-exam">
         <section class="type-hero">
             <p class="type-kicker">Practice</p>
             <h2>Assessments</h2>

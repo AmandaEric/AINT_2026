@@ -1286,7 +1286,7 @@ body.exam-active .avatar-container.avatar-container-large {
     min-height: 60px;
     margin-bottom: 30px;
     padding: 10px 16px;
-    background: #f69176b3;
+    background: #223e5b;
     border: 2px solid #223e5b;
     color: white;
     font-family: "Bebas Neue", sans-serif;
@@ -1632,7 +1632,7 @@ body.assessment-page.exam-done #reading-material-container {
     font-size: 15px;
     line-height: 1.45;
 }
-.question-note h4 { grid-column: 1 / -1; margin: 0; font-size: 16px; color: #1c2f45; text-align: center; }
+.question-note h2 { grid-column: 1 / -1; margin: 0; font-size: 16px; color: #1c2f45; text-align: center; }
 .question-note > div { border-radius: 10px; padding: 10px 12px; }
 .question-note p { margin: 2px 0 0; }
 .question-note .went-well { background: #e9f4ee; }
@@ -1754,7 +1754,8 @@ body.assessment-page .question-output .question-text {
     line-height: 1.45;
     color: #1c2f45;
 }
-body.assessment-page .response-container h3 { color: #223e5b; }
+.response-container .answer-heading { margin: 1em 0; font-size: 1.17em; }
+body.assessment-page .response-container .answer-heading { color: #223e5b; }
 body.assessment-page .response {
     border-radius: 12px;
     background: #fcf8f3;
@@ -1875,3 +1876,18 @@ body.assessment-page.exam-active .start:hover:not(:disabled) {
 
 .photo-answer.locked .photo-answer-button,
 .photo-answer.locked .photo-answer-hint { display: none; }
+
+/* Keeps the old look now that this is a level-2 heading (for screen readers). */
+.extension-notice-title { margin: 1em 0; font-size: 1.17em; }
+
+/* The page header is hidden during an exam; this heading stays for screen readers. */
+.exam-heading { display: none; }
+body.exam-active .exam-heading {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}

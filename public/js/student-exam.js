@@ -724,7 +724,7 @@ bindEvent(el.startButton, "click", async () => {
 
             exam.testQuestions = data.questions;
             // Load the PDF associated with this test, if one exists.
-            await loadReadingMaterial(code);
+            if (data.hasReadingMaterial !== false) await loadReadingMaterial(code);
 
             const limitSeconds = Number(data.timeLimitMinutes) * 60;
             exam.timerEnabled =
@@ -900,7 +900,7 @@ async function submitExam() {
 
                 if (result.feedbackReady) {
                     title.textContent = "Your feedback is ready";
-                    text.textContent = "Open it to see what you did well and what to practise next.";
+                    text.textContent = "Open it to see what you did well and what to practice next.";
                     a.textContent = "See my feedback";
                 } else {
                     title.textContent = "Answers sent";
@@ -1101,6 +1101,7 @@ function buildPhotoUi() {
     input.accept = "image/jpeg,image/png,image/webp,image/*";
     input.id = "photoAnswerInput";
     input.className = "photo-answer-input";
+    input.setAttribute("aria-label", "Add a photo of your answer");
 
     const button = document.createElement("label");
     button.className = "photo-answer-button";
@@ -1588,7 +1589,7 @@ async function showQuestionFeedback() {
         if (exam.current !== current) return;
 
         const note = make("div", "question-note");
-        note.appendChild(make("h4", "", "Feedback on this question"));
+        note.appendChild(make("h2", "", "Feedback on this question"));
         if (data.wentWell) {
             const good = make("div", "went-well");
             good.append(make("strong", "", "What went well"), make("p", "", data.wentWell));

@@ -50,7 +50,7 @@
         if (data.testName) {
             intro.append(el("strong", "", data.testName), ".");
         }
-        intro.append(" There's no score: use this to see what you know and what to practise next.");
+        intro.append(" There's no score: use this to see what you know and what to practice next.");
         hero.appendChild(intro);
         report.appendChild(hero);
 

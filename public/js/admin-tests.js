@@ -1536,9 +1536,13 @@
 
             const description = document.createElement("p");
 
+            const kindLabel = {
+                answer: "Answer recording",
+                followup: "Follow-up recording",
+            }[recording.kind] || "Recording";
+            const seconds = Math.max(1, Math.round((recording.duration_ms || 0) / 1000));
             description.textContent =
-                `${recording.kind || "Video"} recording` +
-                ` — ${Math.round((recording.duration_ms || 0) / 1000)} seconds`;
+                `${kindLabel} · ${seconds} ${seconds === 1 ? "second" : "seconds"}`;
 
             const videoContainer = document.createElement("div");
 
@@ -2626,7 +2630,7 @@ function renderProctoringReport(events, container) {
 
                             if (exchanges.length > 0) {
                                 const answersHeading = document.createElement("strong");
-                                answersHeading.textContent = "Student Responses:";
+                                answersHeading.textContent = "Student's answers:";
 
                                 questionSection.appendChild(answersHeading);
 
@@ -2696,22 +2700,25 @@ function renderProctoringReport(events, container) {
                         card.appendChild(questionSection);
                     });
         
-                    // Show ALL recordings for this student's attempt.
-                    const allRecordingsHeading = document.createElement("h4");
-                    allRecordingsHeading.textContent = "All Recordings";
-        
-                    card.appendChild(allRecordingsHeading);
-        
+                    // Recordings already shown under their question aren't
+                    // repeated; only any others for this attempt are listed here.
+                    const otherRecordings = studentRecordings.filter(
+                        (recording) => !matchedRecordingIds.has(recording.id)
+                    );
+                    studentRecordings.forEach((recording) => matchedRecordingIds.add(recording.id));
+
                     if (studentRecordings.length === 0) {
+                        const recordingsHeading = document.createElement("h4");
+                        recordingsHeading.textContent = "Recordings";
                         const empty = document.createElement("p");
                         empty.textContent =
                             "No recordings found for this attempt.";
-        
-                        card.appendChild(empty);
-                    } else {
-                        studentRecordings.forEach((recording) => {
-                            matchedRecordingIds.add(recording.id);
-        
+                        card.append(recordingsHeading, empty);
+                    } else if (otherRecordings.length > 0) {
+                        const recordingsHeading = document.createElement("h4");
+                        recordingsHeading.textContent = "Other recordings from this attempt";
+                        card.appendChild(recordingsHeading);
+                        otherRecordings.forEach((recording) => {
                             renderRecording(
                                 recording,
                                 code,
