@@ -5,7 +5,7 @@ AI testing students. Ask questions, Records answers, evaluates response, and fol
 
     server.js, aiProviders.js   the backend (npm start runs server.js)
     public/                     everything the browser loads: pages, style.css,
-                                js/, avatar-frames/, downloads/aint-extension.zip
+                                js/, downloads/aint-extension.zip
     db/schema.sql               full database schema for a new install
     db/migrations/              changes for existing databases. The server applies
                                 new ones itself when it starts; npm run migrate
@@ -16,7 +16,6 @@ AI testing students. Ask questions, Records answers, evaluates response, and fol
     extension/                  source of the AINT Exam Monitor Chrome extension.
                                 After changing it, raise the version in
                                 manifest.json and run: npm run build-extension
-    tts/                        optional local Kokoro speech server (Python)
     docs/                       setup and test-creation guides (.docx)
 
 Only public/ is served to browsers. Never put secrets or backend code there.
@@ -57,42 +56,42 @@ handed in.
 
 # AINT — setup
 
-## 1. Create API Keys put in .env
+## 1. Fill in .env
+Copy .env.example to .env and fill in the database details, AI_SETTINGS_ENCRYPTION_KEY
+(openssl rand -hex 32) and SETUP_CODE_HASH (npm run generate-setup-code -- "School Name").
+The AI provider's API key is not kept in .env: enter it on the AI and database settings
+page after starting the server.
 
 ## 2. Install and run
     npm install
-    cp .env.example .env      # then paste the new key into .env
+    cp .env.example .env      # then fill it in (see step 1)
     npm start
 
 Open http://localhost:3000 — not the index.html file directly. Opening the file with
-file:// means there is no server to call, so /api/question will fail, and speech
+file:// means there is no server to call, so every request fails, and speech
 recognition needs localhost or https to get microphone permission.
 
-## 3. How a round works
-1. Clicking a type button sets the mode and enables Start.
-2. Start posts the mode to /api/question. The server asks Gemini for a question plus a
-   hidden grading key and sends both back.
-3. The question is written into .question-output and spoken aloud. The avatar box gets
-   the class "talking" for as long as it speaks, so you can drive the animation off that.
-4. Speech recognition listens, stopping ~2 seconds after you stop talking.
-5. The transcript plus the grading key go to /api/grade, which returns
-   correct / close / incorrect, a 0-100 score, and one line of feedback.
+## 3. How a test works
+1. The student types their name and the 4-letter code and presses Start. The page calls
+   /api/tests/:code/start, which returns the questions (shown in random order).
+2. Each question is shown as text. The student answers out loud (Start Listening turns
+   speech into text) or by typing, and can add a photo if the teacher allowed it.
+3. Submit Answer sends the answer to /api/generate-followup. The AI may ask one
+   follow-up question, shown as text, before moving on.
+4. Stop Test / Finish Assessment sends every answer to /api/tests/:code/submit. The AI
+   grades a graded exam, or writes feedback for a feedback assessment. Teachers see
+   the results, recordings, photos and monitoring reports under My tests and results.
 
-## 4. CSS hooks you'll want in style.css
-    .button-group button.selected { /* which type is active */ }
-    .avatar-container.talking     { /* mouth/pulse animation */ }
-    .status.correct               { }
-    .status.close                 { }
-    .status.incorrect             { }
-    .heard                        { /* live transcript, keep it quiet */ }
+The AI provider (Gemini, OpenAI, Groq or OpenRouter, with an optional backup) is chosen
+on the AI and database settings page, not in .env.
 
-## 5. Browser support
+There is no talking avatar: questions and follow-ups are shown as text only. Some
+leftover avatar and speech files are still in the project (public/js/avatar-speech.js,
+public/avatar-frames/, tts/ and the KOKORO_TTS_URL setting). They aren't used and can be
+removed later.
+
+## 4. Browser support
 Speech recognition (SpeechRecognition / webkitSpeechRecognition) works in Chrome and
-Edge. Firefox and Safari will show the "can't listen" message. If you need those,
-record audio with MediaRecorder and transcribe it server-side instead.
-
-Stage 1: Get question generation working — button click → LLM returns a question → displayed as text on screen. No voice yet.
-Stage 2: Add TTS so the question is spoken aloud, plus a basic "talking" animation (even just pulsing/scaling the avatar while audio plays).
-Stage 3: Add the microphone + speech-to-text so the student's answer gets captured as text.
-Stage 4: Wire up the follow-up logic — feed the Q&A back to the LLM.
-Stage 5: Build the professor page and connect it to prompt storage.
+Edge. In other browsers students type their answers instead. Graded exams need Chrome,
+because they use the AINT Exam Monitor extension. Feedback assessments work in any
+up-to-date browser.
