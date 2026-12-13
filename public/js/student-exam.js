@@ -9,6 +9,9 @@
  * (provides speakAsAvatar and stopAvatarSpeech).
  * ============================================================
  */
+// Resolves true (ready), false (not installed), "approval" (installed, and
+// asking the student whether to trust this site) or "blocked" (the student
+// said no to this site).
 function checkAintExtension() {
     return new Promise((resolve) => {
 
@@ -29,12 +32,11 @@ function checkAintExtension() {
             if (event.source !== window) return;
             if (event.origin !== window.location.origin) return;
 
-            if (
-                event.data?.source === "AINT_EXTENSION" &&
-                event.data?.type === "AINT_EXTENSION_READY"
-            ) {
-                finish(true);
-            }
+            if (event.data?.source !== "AINT_EXTENSION") return;
+
+            if (event.data.type === "AINT_EXTENSION_READY") finish(true);
+            if (event.data.type === "AINT_EXTENSION_NEEDS_APPROVAL") finish("approval");
+            if (event.data.type === "AINT_EXTENSION_BLOCKED") finish("blocked");
         }
 
         window.addEventListener("message", handleMessage);
@@ -70,9 +72,25 @@ async function updateExtensionStatus() {
 
         const extensionInstalled = await checkAintExtension();
 
-        if (extensionInstalled) {
+        if (extensionInstalled === true) {
             extensionStatus.textContent = "AINT Exam Monitor detected.";
             extensionStatus.style.color = "green";
+            return;
+        }
+
+        if (extensionInstalled === "approval") {
+            extensionStatus.textContent =
+                "AINT Exam Monitor needs your OK for this site. Click Allow in the pop-up window.";
+            extensionStatus.style.color = "#9a4a35";
+            waitForSiteApproval(extensionStatus);
+            return;
+        }
+
+        if (extensionInstalled === "blocked") {
+            extensionStatus.textContent =
+                "AINT Exam Monitor isn't allowed on this site. Open the extension's options, " +
+                "remove this site from \"Sites you said no to\", then reload this page.";
+            extensionStatus.style.color = "red";
             return;
         }
 
@@ -86,6 +104,19 @@ async function updateExtensionStatus() {
         "AINT Exam Monitor not detected. Please install it before starting.";
 
     extensionStatus.style.color = "red";
+}
+
+// Turn the status green once the student clicks Allow in the pop-up.
+function waitForSiteApproval(extensionStatus) {
+    function onMessage(event) {
+        if (event.source !== window || event.origin !== window.location.origin) return;
+        if (event.data?.source === "AINT_EXTENSION" && event.data?.type === "AINT_EXTENSION_READY") {
+            window.removeEventListener("message", onMessage);
+            extensionStatus.textContent = "AINT Exam Monitor detected.";
+            extensionStatus.style.color = "green";
+        }
+    }
+    window.addEventListener("message", onMessage);
 }
 
 // Wait until the page has completely loaded.
@@ -583,7 +614,17 @@ bindEvent(el.startButton, "click", async () => {
 
             const extensionStatus = document.getElementById("extensionStatus");
 
-            if (!extensionInstalled) {
+            if (extensionInstalled === "approval") {
+                alert("AINT Exam Monitor needs your OK for this site first. Click Allow in its pop-up window, then click Start again.");
+                return;
+            }
+
+            if (extensionInstalled === "blocked") {
+                alert("AINT Exam Monitor isn't allowed on this site. Open the extension's options, remove this site from \"Sites you said no to\", reload this page and try again.");
+                return;
+            }
+
+            if (extensionInstalled !== true) {
                 if (extensionStatus) {
                     extensionStatus.textContent =
                         "AINT Exam Monitor is not detected. Please install it before starting.";

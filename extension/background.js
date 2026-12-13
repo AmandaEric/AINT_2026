@@ -15,44 +15,160 @@
 
 const activeExams = new Map();
 
-// The only websites allowed to start exam monitoring. The content script
-// runs on every site, so without this check any website could start
-// "monitoring" and receive the addresses of the student's other tabs.
-// Add a school's AINT address here when deploying to a new domain.
-const AINT_HOSTS = new Set([
+// Which websites may start exam monitoring.
+// The content script runs on every site, so without this check any website
+// could start "monitoring" and receive the addresses of the student's other
+// tabs. Any school can run AINT on its own domain: the first time a student
+// opens a new AINT site, the extension asks them once whether to trust it
+// (see approve.html), and remembers the answer.
+
+// Trusted without asking.
+const BUILT_IN_HOSTS = new Set([
     "aint2026-production.up.railway.app"
 ]);
 
 // Local development servers.
 const DEV_HOSTS = new Set(["localhost", "127.0.0.1"]);
 
+// Sites the student allowed or refused (chrome.storage.local).
+async function getSiteLists() {
+    const { approvedHosts = [], blockedHosts = [] } =
+        await chrome.storage.local.get(["approvedHosts", "blockedHosts"]);
+    return { approvedHosts, blockedHosts };
+}
+
+// "approved", "blocked" or "unknown" for a page address.
+async function siteStatus(pageUrl) {
+    let url;
+    try {
+        url = new URL(pageUrl);
+    } catch {
+        return "blocked";
+    }
+    if (DEV_HOSTS.has(url.hostname)) return "approved";
+    if (url.protocol !== "https:") return "blocked";
+    if (BUILT_IN_HOSTS.has(url.hostname)) return "approved";
+
+    const { approvedHosts, blockedHosts } = await getSiteLists();
+    if (approvedHosts.includes(url.hostname)) return "approved";
+    if (blockedHosts.includes(url.hostname)) return "blocked";
+    return "unknown";
+}
+
 // Returns the AINT site's origin (e.g. https://aint.example.edu) for a
 // sender tab, or null if the tab is not on an approved AINT site.
-function aintOriginFor(tabUrl) {
+async function aintOriginFor(tabUrl) {
+    if ((await siteStatus(tabUrl)) !== "approved") return null;
+    return new URL(tabUrl).origin;
+}
+
+// Only ask about sites that really run AINT, so ordinary websites can't
+// make the question pop up.
+async function looksLikeAint(origin) {
     try {
-        const url = new URL(tabUrl);
-        if (url.protocol === "https:" && AINT_HOSTS.has(url.hostname)) return url.origin;
-        if (DEV_HOSTS.has(url.hostname)) return url.origin;
+        const response = await fetch(`${origin}/health`, {
+            credentials: "omit",
+            signal: AbortSignal.timeout(5000)
+        });
+        if (!response.ok) return false;
+        const data = await response.json();
+        return data?.app === "AINT" || /AINT server/.test(String(data?.message || ""));
     } catch {
-        // fall through
+        return false;
     }
-    return null;
+}
+
+// Hosts with an open "Allow this site?" window, and hosts the student
+// closed the window for without choosing (not asked again until Chrome
+// restarts).
+const askingHosts = new Set();
+
+async function askToApprove(origin) {
+    const host = new URL(origin).hostname;
+    if (askingHosts.has(host)) return;
+
+    const { dismissedHosts = [] } = await chrome.storage.session.get("dismissedHosts");
+    if (dismissedHosts.includes(host)) return;
+
+    if (!(await looksLikeAint(origin))) return;
+
+    askingHosts.add(host);
+    const win = await chrome.windows.create({
+        url: chrome.runtime.getURL(`approve.html?origin=${encodeURIComponent(origin)}`),
+        type: "popup",
+        width: 480,
+        height: 430,
+        focused: true
+    });
+
+    // Closed without choosing: don't ask again this browser session.
+    const onClosed = async (windowId) => {
+        if (windowId !== win.id) return;
+        chrome.windows.onRemoved.removeListener(onClosed);
+        if (!askingHosts.has(host)) return;
+        askingHosts.delete(host);
+        const { dismissedHosts: list = [] } = await chrome.storage.session.get("dismissedHosts");
+        await chrome.storage.session.set({ dismissedHosts: [...new Set([...list, host])] });
+    };
+    chrome.windows.onRemoved.addListener(onClosed);
+}
+
+// Save the student's choice and tell any open tabs on that site.
+async function saveDecision(origin, allow) {
+    const host = new URL(origin).hostname;
+    askingHosts.delete(host);
+
+    const { approvedHosts, blockedHosts } = await getSiteLists();
+    const approved = approvedHosts.filter((h) => h !== host);
+    const blocked = blockedHosts.filter((h) => h !== host);
+    (allow ? approved : blocked).push(host);
+    await chrome.storage.local.set({ approvedHosts: approved, blockedHosts: blocked });
+
+    if (!allow) return;
+    const tabs = await chrome.tabs.query({ url: `${origin}/*` });
+    for (const tab of tabs) {
+        chrome.tabs.sendMessage(tab.id, { type: "AINT_SITE_APPROVED" }).catch(() => {});
+    }
 }
 
 /* ==========================================
    RECEIVE EXAM START AND STOP MESSAGES
 ========================================== */
 
-chrome.runtime.onMessage.addListener((message, sender) => {
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
-    const examTabId = sender.tab?.id;
+    // The "Allow this site?" window reports the student's choice.
+    if (message?.type === "AINT_APPROVAL_DECISION") {
+        if (sender.url && sender.url.startsWith(chrome.runtime.getURL("approve.html"))) {
+            saveDecision(String(message.origin), Boolean(message.allow))
+                .then(() => sendResponse({ ok: true }), () => sendResponse({ ok: false }));
+            return true;
+        }
+        return;
+    }
 
-    if (examTabId === undefined) return;
+    if (sender.tab?.id === undefined) return;
 
-    const aintOrigin = aintOriginFor(sender.tab.url);
+    // A page asks whether the extension will work on this site.
+    if (message?.type === "AINT_SITE_CHECK") {
+        siteStatus(sender.tab.url).then((status) => {
+            if (status === "unknown") askToApprove(new URL(sender.tab.url).origin);
+            sendResponse({ status });
+        });
+        return true;
+    }
+
+    handleExamMessage(message, sender);
+});
+
+async function handleExamMessage(message, sender) {
+
+    const examTabId = sender.tab.id;
+
+    const aintOrigin = await aintOriginFor(sender.tab.url);
 
     if (!aintOrigin) {
-        console.warn("AINT: Ignored a monitoring request from a non-AINT website.");
+        console.warn("AINT: Ignored a monitoring request from a site that hasn't been allowed.");
         return;
     }
 
@@ -115,21 +231,21 @@ chrome.runtime.onMessage.addListener((message, sender) => {
             examTabId
         );
     }
-});
+}
 
 
 /* ==========================================
    CHECK WHETHER A WEBSITE IS APPROVED
 ========================================== */
 
-function isApprovedUrl(url, allowedTabs) {
+function isApprovedUrl(url, allowedTabs, examOrigin) {
 
     try {
 
         const visited = new URL(url);
 
-        // Always allow the AINT exam website.
-        if (AINT_HOSTS.has(visited.hostname)) {
+        // Always allow the AINT exam website itself.
+        if (visited.origin === examOrigin) {
             return true;
         }
 
@@ -278,7 +394,7 @@ function checkTab(tab) {
         // Never flag the student's own AINT exam tab.
         if (tab.id === examTabId) continue;
 
-        if (isApprovedUrl(tab.url, exam.allowedTabs)) {
+        if (isApprovedUrl(tab.url, exam.allowedTabs, exam.backendUrl)) {
             continue;
         }
 

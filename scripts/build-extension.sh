@@ -11,7 +11,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 mkdir "$tmp/aint-extension"
-cp extension/manifest.json extension/background.js extension/content.js "$tmp/aint-extension/"
+cp extension/manifest.json extension/*.js extension/*.html extension/*.css "$tmp/aint-extension/"
 rm -f "$out"
 (cd "$tmp" && zip -q -r -X - aint-extension) > "$out"
 
