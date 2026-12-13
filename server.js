@@ -777,7 +777,8 @@ app.post(
 // Frontend pages. Everything the browser loads lives in public/, so
 // server.js, .env, db/ and other backend files are never served.
 // ---------------------------------------------------------------------------
-app.get("/health", (_, res) => res.json({ success: true, message: "AINT server is alive! 🚀" }));
+// The Chrome extension checks app: "AINT" before offering to trust a new site.
+app.get("/health", (_, res) => res.json({ success: true, app: "AINT", message: "AINT server is alive! 🚀" }));
 app.get("/", (_, res) => res.sendFile(path.join(PUBLIC_DIR, "main.html")));
 app.use(express.static(PUBLIC_DIR));
 

@@ -40,6 +40,12 @@ Only public/ is served to browsers. Never put secrets or backend code there.
 
 Each page sends a code of the other kind to the right page.
 
+**Using your own domain**: the Chrome extension works on any AINT site. The first time a
+student opens an exam on a new site, the extension checks the site is an AINT server
+(its /health page says `"app": "AINT"`) and asks once: "Allow this exam site?". The
+answer is remembered and can be changed in the extension's options. The original
+Railway address is trusted without asking (BUILT_IN_HOSTS in extension/background.js).
+
 **Photo answers** (both kinds of test): tick "Student can answer with a photo" on a
 question and the student gets an "Add a photo of your answer" button for it. The photo
 is shrunk in the browser, saved in the Answer_Images table, and sent to the AI with the

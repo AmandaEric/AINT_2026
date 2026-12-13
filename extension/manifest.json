@@ -1,8 +1,8 @@
 {
     "manifest_version": 3,
     "name": "AINT Exam Monitor",
-    "version": "1.3.0",
-    "description": "Monitors approved and unauthorized websites during AINT exams.",
+    "version": "1.4.0",
+    "description": "Monitors approved and unauthorized websites during AINT exams. Works on any school's AINT site once you allow it.",
     "permissions": [
         "tabs",
         "storage"
@@ -27,5 +27,6 @@
             ],
             "run_at": "document_idle"
         }
-    ]
+    ],
+    "options_page": "options.html"
 }
