@@ -28,7 +28,7 @@
 
 
     <!-- SCREEN 1: LOGIN -->
-    <div id="adminLogin">
+    <div id="adminLogin" role="main">
         <h2>Admin Login</h2>
         
         <div id="loginStepEmail">
@@ -47,7 +47,7 @@
     </div>
 
     <!-- AFTER LOGIN -->
-    <div id="adminPanel" hidden>
+    <div id="adminPanel" role="main" hidden>
 
         <div class="admin-account-bar">
             Signed in as <strong id="adminEmailLabel"></strong>
@@ -291,11 +291,11 @@
                     Students never see this.
                 </p>
                 <p class="card-help feedback-only">
-                    What should students understand? The AI organises its feedback around these goals.
+                    What should students understand? The AI organizes its feedback around these goals.
                     Students never see this text.
                 </p>
 
-                <label class="sr-only" for="grading_guidelines">Grading instructions</label>
+                <label class="sr-only" for="grading_guidelines"><span class="graded-only">Grading instructions</span><span class="feedback-only">Learning goals</span></label>
                 <textarea id="grading_guidelines" class="admin-question-text"
                     rows="5" maxlength="5000"
                     placeholder="e.g. Accept &quot;mitochondria&quot; or &quot;mitochondrion&quot;. For explanation questions, give full points only if the student gives a reason. Ignore spelling mistakes."></textarea>

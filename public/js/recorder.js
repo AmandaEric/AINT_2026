@@ -182,12 +182,15 @@ function startAnswerRecording(meta) {
         return;
     }
 
-    activeChunks = [];
+    // Each clip keeps its own list of pieces. The last piece arrives just
+    // after stop(), so it must go into this clip's list, not the next one's.
+    const chunks = [];
+    activeChunks = chunks;
     activeMeta = meta;
     activeStartedAt = Date.now();
 
     recorder.ondataavailable = (event) => {
-        if (event.data && event.data.size > 0) activeChunks.push(event.data);
+        if (event.data && event.data.size > 0) chunks.push(event.data);
     };
 
     recorder.start(1000);   // collect data every second

@@ -24,13 +24,14 @@
         
         </header>
 
-        <div class="main-container">
+        <div class="main-container" role="main">
+            <h1 class="exam-heading">Test in progress</h1>
             <div class="center-screen">
                 
                 <div class="exam-info hide-during-exam" id="examInfo">
                     <input class="student-name" type="text" placeholder="Your full name">
                     <input class="test-code" type="text" placeholder="Test Code">
-                    <p class="proctored-info"> This is a proctored exam. do not leave the testing area. You must accept the terms and conditions to proceed.</p>
+                    <p class="proctored-info"> This is a proctored exam. Do not leave the testing area. You must accept the terms and conditions to proceed.</p>
                     <label class="consent">
                         <input type="checkbox" id="cameraConsent">
                         I agree to be recorded by my camera and microphone (video and audio) while I answer questions.
@@ -45,7 +46,7 @@
                     </p>
                 </div>
                 <div id="extensionNotice" class="extension-notice hide-during-exam">
-                    <h3>Chrome Extension Required</h3>
+                    <h2 class="extension-notice-title">Chrome Extension Required</h2>
                 
                     <p>
                         This exam uses the AINT Exam Monitor extension to monitor
@@ -101,7 +102,7 @@
             </div>
         </div>
         <div class="response-container">
-            <h3>Student Response</h3>
+            <h2 class="answer-heading">Your Answer</h2>
 
             <div class="response-row">
                 <button class="listen" disabled>Start Listening</button>
@@ -131,7 +132,7 @@
 
 
 
-    <main id="aboutTests" class="types graded about-tests hide-during-exam">
+    <section aria-label="About tests" id="aboutTests" class="types graded about-tests hide-during-exam">
         <section class="type-hero">
             <p class="type-kicker">Graded</p>
             <h2>What to expect in a Test</h2>
@@ -183,7 +184,7 @@
         </section>
 
         <p class="other-type">Taking something for practice with no score? See <a href="assessments.html">Assessments</a>.</p>
-    </main>
+    </section>
 
     <footer>
         <p>&copy; 2026 Artificial Intelligent Testing Center. All rights reserved.</p>
