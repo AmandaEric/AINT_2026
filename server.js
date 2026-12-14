@@ -4,7 +4,8 @@ import mysql from "mysql2/promise";
 import dotenv from "dotenv";
 import {
     generateWithFailover,
-    generateWithProvider
+    generateWithProvider,
+    AI_PROVIDER_IDS
 } from "./aiProviders.js";
 import crypto from "crypto";
 import path from "path";
@@ -4771,12 +4772,7 @@ app.get("/api/ai-settings", requireAdmin, requireSetup,  async (req, res, next) 
 // ADMIN: Save or update the school's shared AI settings.
 app.post("/api/ai-settings", requireAdmin, requireSetup, async (req, res, next) => {
     try {
-        const allowedProviders = new Set([
-            "gemini",
-            "openai",
-            "groq",
-            "openrouter"
-        ]);
+        const allowedProviders = new Set(AI_PROVIDER_IDS);
 
         const provider = String(req.body.provider || "").trim();
         const model = String(req.body.model || "").trim();
@@ -4927,12 +4923,7 @@ app.post("/api/ai-settings", requireAdmin, requireSetup, async (req, res, next) 
  // ADMIN: Test the school's AI provider connection.
  app.post("/api/ai-settings/test", requireAdmin, requireSetup, async (req, res) => {
     try {
-        const allowedProviders = new Set([
-            "gemini",
-            "openai",
-            "groq",
-            "openrouter"
-        ]);
+        const allowedProviders = new Set(AI_PROVIDER_IDS);
 
         const provider = String(req.body.provider || "").trim();
         const model = String(req.body.model || "").trim();
