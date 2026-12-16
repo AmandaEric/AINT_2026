@@ -1790,6 +1790,57 @@
         }
 
 
+        // How many times a (possibly condensed) row happened.
+        function eventCount(event) {
+            return Math.max(1, Number(event.repeat_count) || 1);
+        }
+
+        // "42 s", "3 min 5 s", "1 h 2 min".
+        function formatDuration(ms) {
+            const totalSeconds = Math.max(0, Math.round(Number(ms) / 1000));
+            const h = Math.floor(totalSeconds / 3600);
+            const m = Math.floor((totalSeconds % 3600) / 60);
+            const sec = totalSeconds % 60;
+            if (h) return `${h} h ${m} min`;
+            if (m) return sec ? `${m} min ${sec} s` : `${m} min`;
+            return `${sec} s`;
+        }
+
+        // Time of day with seconds, for spans within one exam.
+        function formatProctoringClock(value) {
+            const date = parseProctoringTimestamp(value);
+            return date
+                ? date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })
+                : "unknown time";
+        }
+
+        // The time line for one event: when it happened, and for condensed
+        // rows how long the student was away and how many times.
+        function describeEventTime(event) {
+            const start = formatProctoringTimestamp(event.event_timestamp);
+            const count = eventCount(event);
+            const leaveTypes = ["TAB_HIDDEN", "WINDOW_BLUR", "WINDOW_NOT_MAXIMIZED"];
+
+            if (leaveTypes.includes(event.event_type) && event.last_seen_at !== undefined) {
+                const away = Number(event.away_ms) || 0;
+                const parts = [start];
+                if (count > 1) parts.push(`${count} times, last at ${formatProctoringClock(event.last_seen_at)}`);
+                if (event.ended_at) {
+                    parts.push(`back at ${formatProctoringClock(event.ended_at)}`);
+                    parts.push(`${count > 1 ? "total time away" : "away for"} ${formatDuration(away)}`);
+                } else {
+                    parts.push(away ? `away ${formatDuration(away)} so far, no return recorded`
+                                    : "no return recorded");
+                }
+                return parts.join(" · ");
+            }
+
+            if (count > 1 && event.last_seen_at) {
+                return `${start} · ${count} times, last at ${formatProctoringClock(event.last_seen_at)}`;
+            }
+            return start;
+        }
+
         // Sort events chronologically, oldest first.
         function sortProctoringEvents(events) {
 
@@ -1841,13 +1892,17 @@ function renderProctoringReport(events, container) {
         event => event.event_type !== "UNAUTHORIZED_TAB_ALREADY_OPEN"
     );
 
-    const reviewCount = sortedEvents.filter(
-        event => event.severity === "review"
-    ).length;
+    // A condensed row can stand for several occurrences.
+    const countOf = (list) =>
+        list.reduce((total, event) => total + eventCount(event), 0);
 
-    const technicalCount = sortedEvents.filter(
+    const reviewCount = countOf(sortedEvents.filter(
+        event => event.severity === "review"
+    ));
+
+    const technicalCount = countOf(sortedEvents.filter(
         event => event.severity === "technical"
-    ).length;
+    ));
 
     const summary = document.createElement("div");
     summary.className = "proctoring-summary";
@@ -1856,9 +1911,9 @@ function renderProctoringReport(events, container) {
         `${reviewCount} event(s) requiring review | ` +
         `${technicalCount} technical event(s) | ` +
         `${alreadyOpen.length} unauthorized website(s) already open | ` +
-        `${duringExam.filter(event =>
+        `${countOf(duringExam.filter(event =>
             event.event_type === "UNAUTHORIZED_WEBSITE_ACTIVE"
-        ).length} unauthorized website visit(s) during exam`;
+        ))} unauthorized website visit(s) during exam`;
 
     section.appendChild(summary);
 
@@ -1900,7 +1955,8 @@ function renderProctoringReport(events, container) {
             // Event title.
             const titleElement = document.createElement("strong");
             titleElement.textContent =
-                event.title || event.event_type || "Unknown event";
+                (event.title || event.event_type || "Unknown event") +
+                (eventCount(event) > 1 ? ` (×${eventCount(event)})` : "");
 
             item.appendChild(titleElement);
 
@@ -1945,8 +2001,7 @@ function renderProctoringReport(events, container) {
 
             time.className = "proctoring-time";
 
-            time.textContent =
-                formatProctoringTimestamp(event.event_timestamp);
+            time.textContent = describeEventTime(event);
 
             item.appendChild(time);
 
