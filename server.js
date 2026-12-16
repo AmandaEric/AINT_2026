@@ -1994,6 +1994,22 @@ app.get("/api/admin/tests", requireAdmin, async (req, res, next) => {
 });
 
 // Permanently delete a test and all of its related data.
+// Each submission saves the student's name in its own Students row.
+// Delete those rows with the scores, or the names are left behind.
+async function deleteScoresAndStudents(conn, whereSql, params) {
+    const [rows] = await conn.execute(
+        `SELECT Students_id FROM Test_Scores WHERE ${whereSql}`,
+        params
+    );
+
+    await conn.execute(`DELETE FROM Test_Scores WHERE ${whereSql}`, params);
+
+    const ids = rows.map((r) => r.Students_id).filter((id) => id != null);
+    if (ids.length) {
+        await conn.query(`DELETE FROM Students WHERE Students_id IN (?)`, [ids]);
+    }
+}
+
 app.delete("/api/tests/:code", requireAdmin, async (req, res, next) => {
     let conn;
 
@@ -2049,11 +2065,9 @@ app.delete("/api/tests/:code", requireAdmin, async (req, res, next) => {
                 [test.test_code]
             );
 
-            // Delete grades and uploaded reading materials.
-            await conn.execute(
-                `DELETE FROM Test_Scores WHERE Test_id = ?`,
-                [test.id]
-            );
+            // Delete grades (and the student names saved with them)
+            // and uploaded reading materials.
+            await deleteScoresAndStudents(conn, "Test_id = ?", [test.id]);
 
             await conn.execute(
                 `DELETE FROM Test_Reading_Materials WHERE test_code = ?`,
@@ -2663,11 +2677,10 @@ app.delete(
                 [attemptId, test.test_code]
             );
 
-            // Delete the student's score and answers.
-            await conn.execute(
-                `DELETE FROM Test_Scores
-                  WHERE attempt_id = ?
-                    AND Test_id = ?`,
+            // Delete the student's score, answers and saved name.
+            await deleteScoresAndStudents(
+                conn,
+                "attempt_id = ? AND Test_id = ?",
                 [attemptId, test.id]
             );
 
@@ -3093,14 +3106,19 @@ app.get("/api/tests/:code/results", requireAdmin, async (req, res, next) => {
                 pe.id,
                 pe.event_type,
                 pe.details,
-                pe.event_timestamp,
+                pe.url,
+                DATE_FORMAT(pe.event_timestamp, '%Y-%m-%d %H:%i:%s.%f') AS event_timestamp,
+                DATE_FORMAT(pe.last_seen_at, '%Y-%m-%d %H:%i:%s.%f') AS last_seen_at,
+                DATE_FORMAT(pe.ended_at, '%Y-%m-%d %H:%i:%s.%f') AS ended_at,
+                pe.away_ms,
+                pe.repeat_count,
                 pe.attempt_id,
                 ea.student_name
              FROM Proctoring_Events pe
              LEFT JOIN Exam_Attempts ea
                 ON ea.attempt_id = pe.attempt_id
              WHERE pe.exam_code = ?
-             ORDER BY pe.event_timestamp ASC`,
+             ORDER BY pe.event_timestamp ASC, pe.id ASC`,
             [test.test_code]
         );
 
@@ -3681,8 +3699,10 @@ function groupProctoringIncidents(events) {
         const previous = incidents[incidents.length - 1];
 
         const eventTime = new Date(event.event_timestamp).getTime();
-        const previousTime = previous
-            ? new Date(previous.events[previous.events.length - 1].event_timestamp).getTime()
+        // A condensed row can cover a stretch of time: use its latest moment.
+        const lastEvent = previous && previous.events[previous.events.length - 1];
+        const previousTime = lastEvent
+            ? new Date(lastEvent.ended_at || lastEvent.last_seen_at || lastEvent.event_timestamp).getTime()
             : null;
 
         const sameAttempt =
@@ -4387,6 +4407,123 @@ app.post("/api/tts", rateLimit(30, 60 * 1000), async (req, res) => {
 // Save exam monitoring events to MySQL
 // ==========================================
 
+// A "came back" event closes the matching "left" event instead of
+// getting a row of its own.
+const PROCTORING_RETURN_EVENTS = {
+    TAB_VISIBLE: "TAB_HIDDEN",
+    WINDOW_FOCUS: "WINDOW_BLUR",
+    WINDOW_MAXIMIZED: "WINDOW_NOT_MAXIMIZED"
+};
+const PROCTORING_LEAVE_EVENTS = new Set(Object.values(PROCTORING_RETURN_EVENTS));
+
+// The same event again within this many seconds adds to the existing
+// row's repeat_count instead of adding a new row.
+const PROCTORING_MERGE_SECONDS = 60;
+
+// "2026-12-16 10:01:05.123" in UTC, for DATETIME(3) columns.
+function toSqlTime(date) {
+    return date.toISOString().slice(0, 23).replace("T", " ");
+}
+
+// Save one event, folding it into an existing row where possible.
+// Returns "inserted" (new row) or "merged" (existing row updated).
+async function saveProctoringEvent({ examCode, attemptId, eventType, details, url, time }) {
+    const t = toSqlTime(time);
+    const mergeMs = PROCTORING_MERGE_SECONDS * 1000;
+    const conn = await pool.getConnection();
+
+    try {
+        await conn.beginTransaction();
+
+        // Lock the attempt so two events arriving together (the page and
+        // the extension both report) are handled one after the other.
+        await conn.execute(
+            `SELECT attempt_id FROM Exam_Attempts WHERE attempt_id = ? FOR UPDATE`,
+            [attemptId]
+        );
+
+        const leaveType = PROCTORING_RETURN_EVENTS[eventType];
+
+        if (leaveType) {
+            // The student came back: close their latest open departure.
+            const [[open]] = await conn.execute(
+                `SELECT id FROM Proctoring_Events
+                  WHERE attempt_id = ? AND event_type = ? AND ended_at IS NULL
+                  ORDER BY id DESC LIMIT 1`,
+                [attemptId, leaveType]
+            );
+
+            if (open) {
+                await conn.execute(
+                    `UPDATE Proctoring_Events
+                        SET away_ms = away_ms + GREATEST(0,
+                                TIMESTAMPDIFF(MICROSECOND, last_seen_at, ?) DIV 1000),
+                            ended_at = GREATEST(?, last_seen_at)
+                      WHERE id = ?`,
+                    [t, t, open.id]
+                );
+                await conn.commit();
+                return "merged";
+            }
+            // No departure on record: save the return on its own below.
+        } else {
+            const isLeave = PROCTORING_LEAVE_EVENTS.has(eventType);
+
+            // The latest row of this type (and website) for this attempt.
+            const [[last]] = await conn.execute(
+                `SELECT id,
+                        ended_at IS NULL AS is_open,
+                        TIMESTAMPDIFF(MICROSECOND,
+                            COALESCE(ended_at, last_seen_at, event_timestamp), ?) DIV 1000 AS gap_ms
+                   FROM Proctoring_Events
+                  WHERE attempt_id = ? AND event_type = ? AND url <=> ?
+                  ORDER BY id DESC LIMIT 1`,
+                [t, attemptId, eventType, url]
+            );
+
+            const gap = last && last.gap_ms !== null ? Number(last.gap_ms) : null;
+            const recent = gap !== null && Math.abs(gap) <= mergeMs;
+
+            if (recent && isLeave && Number(last.is_open)) {
+                // Already recorded as away and not back yet: nothing new.
+                await conn.commit();
+                return "merged";
+            }
+
+            if (recent) {
+                // Left again soon after coming back, or the same event again:
+                // count it on the existing row. A departure is reopened so the
+                // next return adds to its time away.
+                await conn.execute(
+                    `UPDATE Proctoring_Events
+                        SET repeat_count = repeat_count + 1,
+                            last_seen_at = GREATEST(COALESCE(last_seen_at, event_timestamp), ?),
+                            ended_at = ${isLeave ? "NULL" : "ended_at"}
+                      WHERE id = ?`,
+                    [t, last.id]
+                );
+                await conn.commit();
+                return "merged";
+            }
+        }
+
+        await conn.execute(
+            `INSERT INTO Proctoring_Events
+                (exam_code, event_type, details, url,
+                 event_timestamp, last_seen_at, attempt_id)
+             VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            [examCode, eventType, details, url, t, t, attemptId]
+        );
+        await conn.commit();
+        return "inserted";
+    } catch (err) {
+        await conn.rollback().catch(() => {});
+        throw err;
+    } finally {
+        conn.release();
+    }
+}
+
 app.post(
     "/api/tests/:code/proctoring-events",
     rateLimit(120, 60 * 1000),
@@ -4516,36 +4653,16 @@ app.post(
                 }
             }
 
-            const eventTimestamp = timestamp
-                .toISOString()
-                .slice(0, 23)
-                .replace("T", " ");
+            const result = await saveProctoringEvent({
+                examCode,
+                attemptId: validAttemptId,
+                eventType,
+                details: details.trim() || null,
+                url: visitedUrl || null,
+                time: timestamp
+            });
 
-            const savedDetails = [
-                details,
-                visitedUrl ? `URL: ${visitedUrl}` : ""
-            ].filter(Boolean).join(" | ").slice(0, 1000);
-
-            await pool.execute(
-                `INSERT INTO Proctoring_Events
-                    (
-                        exam_code,
-                        event_type,
-                        details,
-                        event_timestamp,
-                        attempt_id
-                    )
-                 VALUES (?, ?, ?, ?, ?)`,
-                [
-                    examCode,
-                    eventType,
-                    savedDetails,
-                    eventTimestamp,
-                    validAttemptId
-                ]
-            );
-
-            res.status(201).json({
+            res.status(result === "inserted" ? 201 : 200).json({
                 success: true,
                 message: "Proctoring event saved."
             });
@@ -4709,6 +4826,13 @@ async function deleteOldRecordings() {
         );
     } catch (err) {
         console.error("RECORDING CLEANUP ERROR:", err.message);
+    }
+
+    // Teacher logins that have expired.
+    try {
+        await pool.execute(`DELETE FROM Sessions WHERE expires_at < ?`, [Date.now()]);
+    } catch (err) {
+        console.error("SESSION CLEANUP ERROR:", err.message);
     }
 
     // Photos from exams that were started but never handed in.

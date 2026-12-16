@@ -115,11 +115,17 @@ CREATE TABLE `Proctoring_Events` (
   `exam_code` varchar(32) NOT NULL,
   `event_type` varchar(100) NOT NULL,
   `details` text,
-  `event_timestamp` varchar(40) DEFAULT NULL,
+  `url` varchar(1000) DEFAULT NULL,
+  `event_timestamp` datetime(3) DEFAULT NULL,
+  `last_seen_at` datetime(3) DEFAULT NULL,
+  `ended_at` datetime(3) DEFAULT NULL,
+  `away_ms` int unsigned NOT NULL DEFAULT '0',
+  `repeat_count` int unsigned NOT NULL DEFAULT '1',
   `attempt_id` bigint DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_proctoring_exam_time` (`exam_code`,`event_timestamp`),
-  KEY `idx_proctoring_attempt` (`attempt_id`)
+  KEY `idx_proctoring_attempt` (`attempt_id`),
+  KEY `idx_proctoring_attempt_type` (`attempt_id`,`event_type`,`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
