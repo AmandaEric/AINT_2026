@@ -1994,6 +1994,22 @@ app.get("/api/admin/tests", requireAdmin, async (req, res, next) => {
 });
 
 // Permanently delete a test and all of its related data.
+// Each submission saves the student's name in its own Students row.
+// Delete those rows with the scores, or the names are left behind.
+async function deleteScoresAndStudents(conn, whereSql, params) {
+    const [rows] = await conn.execute(
+        `SELECT Students_id FROM Test_Scores WHERE ${whereSql}`,
+        params
+    );
+
+    await conn.execute(`DELETE FROM Test_Scores WHERE ${whereSql}`, params);
+
+    const ids = rows.map((r) => r.Students_id).filter((id) => id != null);
+    if (ids.length) {
+        await conn.query(`DELETE FROM Students WHERE Students_id IN (?)`, [ids]);
+    }
+}
+
 app.delete("/api/tests/:code", requireAdmin, async (req, res, next) => {
     let conn;
 
@@ -2049,11 +2065,9 @@ app.delete("/api/tests/:code", requireAdmin, async (req, res, next) => {
                 [test.test_code]
             );
 
-            // Delete grades and uploaded reading materials.
-            await conn.execute(
-                `DELETE FROM Test_Scores WHERE Test_id = ?`,
-                [test.id]
-            );
+            // Delete grades (and the student names saved with them)
+            // and uploaded reading materials.
+            await deleteScoresAndStudents(conn, "Test_id = ?", [test.id]);
 
             await conn.execute(
                 `DELETE FROM Test_Reading_Materials WHERE test_code = ?`,
@@ -2663,11 +2677,10 @@ app.delete(
                 [attemptId, test.test_code]
             );
 
-            // Delete the student's score and answers.
-            await conn.execute(
-                `DELETE FROM Test_Scores
-                  WHERE attempt_id = ?
-                    AND Test_id = ?`,
+            // Delete the student's score, answers and saved name.
+            await deleteScoresAndStudents(
+                conn,
+                "attempt_id = ? AND Test_id = ?",
                 [attemptId, test.id]
             );
 
@@ -4813,6 +4826,13 @@ async function deleteOldRecordings() {
         );
     } catch (err) {
         console.error("RECORDING CLEANUP ERROR:", err.message);
+    }
+
+    // Teacher logins that have expired.
+    try {
+        await pool.execute(`DELETE FROM Sessions WHERE expires_at < ?`, [Date.now()]);
+    } catch (err) {
+        console.error("SESSION CLEANUP ERROR:", err.message);
     }
 
     // Photos from exams that were started but never handed in.
