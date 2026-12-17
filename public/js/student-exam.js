@@ -435,12 +435,37 @@ function setQuestionButtonsEnabled() {
     // Next button was removed; the Evaluate button now handles advancing.
 }
 
+// Testing page: before the test, the Start Test button sits right under
+// the name, code and consent box at the top, so nobody has to scroll down
+// to find it. Once the test is running it moves back next to the timer,
+// where it becomes Stop Test.
+const startButtonHome = el.startButton
+    ? { parent: el.startButton.parentNode, next: el.startButton.nextSibling }
+    : null;
+
+function placeStartButton(running) {
+    if (ON_ASSESSMENT_PAGE || !el.startButton || !startButtonHome) return;
+
+    const consent = document.querySelector("#examInfo .consent");
+
+    if (!running && consent) {
+        el.startButton.classList.add("start-at-top");
+        consent.insertAdjacentElement("afterend", el.startButton);
+    } else {
+        el.startButton.classList.remove("start-at-top");
+        startButtonHome.parent.insertBefore(el.startButton, startButtonHome.next);
+    }
+}
+
+placeStartButton(false);
+
 function startTimer() {
     state.testRunning = true;
 
     if (el.startButton) {
         el.startButton.textContent = STOP_LABEL;
     }
+    placeStartButton(true);
     showFinishHint(true);
 
     setQuestionButtonsEnabled(true);
@@ -470,6 +495,7 @@ function stopTimer() {
         el.startButton.textContent = START_LABEL;
     }
     showFinishHint(false);
+    placeStartButton(false);
 
     clearInterval(state.timerInterval);
 
