@@ -441,6 +441,7 @@ function startTimer() {
     if (el.startButton) {
         el.startButton.textContent = STOP_LABEL;
     }
+    showFinishHint(true);
 
     setQuestionButtonsEnabled(true);
 
@@ -468,6 +469,7 @@ function stopTimer() {
     if (el.startButton) {
         el.startButton.textContent = START_LABEL;
     }
+    showFinishHint(false);
 
     clearInterval(state.timerInterval);
 
@@ -545,12 +547,21 @@ async function finishExam(timeUp = false) {
     if (exam.submitted || exam.finishing) {
         return;
     }
-    if (followUpNeedsAnswer && !timeUp) {
-        alert("Please answer the follow-up question before submitting.");
-        return;
-    }
-
     exam.finishing = true;
+
+    // Finishing while a follow-up question is open: keep whatever the
+    // student has typed for it. If they typed nothing, it stays unanswered.
+    if (followUpNeedsAnswer && exam.current && exam.current.pendingFollowUp) {
+        const followUpAnswer = el.responseBox ? el.responseBox.value.trim() : "";
+        if (followUpAnswer) {
+            recordAnswer(exam.current.pendingFollowUp, followUpAnswer);
+        }
+        exam.current.pendingFollowUp = null;
+        followUpNeedsAnswer = false;
+        // Empty the box, so the save below can't mistake this text for
+        // the answer to the question itself.
+        if (el.responseBox) el.responseBox.value = "";
+    }
 
     saveUnsentAnswer();
     stopTimer();
@@ -816,14 +827,71 @@ bindEvent(el.startButton, "click", async () => {
         return;
     }
 
-    if (!confirm(exam.isFeedback
-        ? "Finish and send your answers for feedback?"
-        : "Finish the exam and submit it for grading?")) {
+    if (!confirm(finishConfirmText())) {
         return;
     }
 
     await finishExam();
 });
+
+// The question asked when a student clicks Finish / Stop. Says how many
+// questions are answered and what happens to the rest.
+function finishConfirmText() {
+    const done = exam.isFeedback
+        ? "Finish and send your answers for feedback?"
+        : "Finish the exam and submit it for grading?";
+
+    const total = (exam.log ? exam.log.length : 0) +
+        (state.selectedQuestions ? state.selectedQuestions.length : 0);
+    const typed = el.responseBox ? el.responseBox.value.trim() : "";
+    const answered = (exam.log || []).filter((q) =>
+        (q.exchanges && q.exchanges.length > 0) ||
+        (q === exam.current && typed)
+    ).length;
+
+    const lines = [done];
+
+    if (total && answered < total) {
+        const left = total - answered;
+        lines.push(
+            `You have answered ${answered} of ${total} questions. ` +
+            `The other ${left} ${left === 1 ? "question" : "questions"} will be marked as not answered` +
+            (exam.isFeedback ? "." : " and score 0.")
+        );
+    }
+
+    if (followUpNeedsAnswer) {
+        lines.push(typed
+            ? "Your answer to the follow-up question will be sent as it is."
+            : "The follow-up question you're on will be left unanswered.");
+    }
+
+    lines.push("You can't change your answers after this.");
+    return lines.join("\n\n");
+}
+
+// A short note under the Finish button while the test is running.
+function showFinishHint(show) {
+    if (!el.startButton) return;
+
+    let hint = document.getElementById("finishHint");
+
+    if (!show) {
+        if (hint) hint.hidden = true;
+        return;
+    }
+
+    if (!hint) {
+        hint = document.createElement("p");
+        hint.id = "finishHint";
+        hint.className = "finish-hint";
+        el.startButton.insertAdjacentElement("afterend", hint);
+    }
+
+    hint.textContent = `You can click ${STOP_LABEL} at any time to end ` +
+        (exam.isFeedback ? "the assessment." : "the test.");
+    hint.hidden = false;
+}
 
 async function submitExam() {
     if (exam.submitted) return;

@@ -398,6 +398,15 @@ button:disabled {
     gap: 8px;
 }
 
+.finish-hint {
+    margin: 0;
+    max-width: 180px;
+    font-size: 0.8rem;
+    line-height: 1.3;
+    color: #555;
+    text-align: center;
+}
+
 .timer {
     display: flex;
     flex: 0 0 54px;
