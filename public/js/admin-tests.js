@@ -2782,6 +2782,10 @@ function renderProctoringReport(events, container) {
                             ? recordingsByAttempt.get(Number(submission.attemptId)) || []
                             : []
                     );
+
+                    // Which question section each shown recording went into.
+                    const sectionByRecording = new Map();
+                    const itemByRecording = new Map();
         
                     // Show each question and its matching recordings.
                     (submission.questions || []).forEach((q, index) => {
@@ -2868,18 +2872,41 @@ function renderProctoringReport(events, container) {
         
                             questionRecordings.forEach((recording) => {
                                 matchedRecordingIds.add(recording.id);
+                                sectionByRecording.set(recording.id, questionSection);
         
                                 renderRecording(
                                     recording,
                                     code,
                                     questionSection
                                 );
+                                itemByRecording.set(recording.id, questionSection.lastElementChild);
                             });
                         }
         
                         card.appendChild(questionSection);
                     });
         
+                    // A follow-up clip that couldn't be matched by question
+                    // (for example it was saved with only the follow-up's
+                    // wording) goes under the question answered just before it.
+                    let previousSection = null;
+                    let previousItem = null;
+                    studentRecordings.forEach((recording) => {
+                        if (sectionByRecording.has(recording.id)) {
+                            previousSection = sectionByRecording.get(recording.id);
+                            previousItem = itemByRecording.get(recording.id) || null;
+                        } else if (recording.kind === "followup" && previousSection) {
+                            renderRecording(recording, code, previousSection);
+                            const item = previousSection.lastElementChild;
+                            // Keep the clips in the order they were recorded.
+                            if (previousItem && previousItem !== item) previousItem.after(item);
+                            previousItem = item;
+                            matchedRecordingIds.add(recording.id);
+                            sectionByRecording.set(recording.id, previousSection);
+                            itemByRecording.set(recording.id, item);
+                        }
+                    });
+
                     // Recordings already shown under their question aren't
                     // repeated; only any others for this attempt are listed here.
                     const otherRecordings = studentRecordings.filter(
