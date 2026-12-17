@@ -1540,6 +1540,62 @@
        RESULTS
        ---------------------------------------------------------- */
     // Fetch a recording using the admin's authorization token.
+        // The always-visible line of a student's result: name, date, score.
+        function resultRowSummary(submission, eventCount) {
+            const line = document.createElement("summary");
+            line.className = "result-summary";
+
+            const name = document.createElement("span");
+            name.className = "rs-name";
+            name.textContent = submission.studentName || "Unknown student";
+
+            const when = submission.inProgress ? submission.startedAt : submission.submittedAt;
+            const whenDate = when ? new Date(when) : null;
+            const date = document.createElement("span");
+            date.className = "rs-date";
+            date.textContent = whenDate && !Number.isNaN(whenDate.getTime())
+                ? (submission.inProgress ? "Started " : "") +
+                  whenDate.toLocaleString([], {
+                      month: "short", day: "numeric", year: "numeric",
+                      hour: "numeric", minute: "2-digit"
+                  })
+                : "";
+
+            const score = document.createElement("span");
+            score.className = "rs-score";
+            if (submission.inProgress) {
+                score.textContent = "Not submitted";
+                score.classList.add("rs-muted");
+            } else if (submission.gradingFailed) {
+                score.textContent = "Not graded";
+                score.classList.add("rs-warn");
+            } else {
+                score.textContent = `${submission.percent}%`;
+            }
+
+            line.append(name, date, score);
+
+            if (eventCount > 0) {
+                const flag = document.createElement("span");
+                flag.className = "rs-events";
+                flag.textContent = `${eventCount} monitoring ${eventCount === 1 ? "event" : "events"}`;
+                line.appendChild(flag);
+            }
+
+            return line;
+        }
+
+        // Open or close every student's row at once.
+        function makeExpandAllButton(container) {
+            const button = makeButton("Open all", "btn-secondary btn-small expand-all", () => {
+                const rows = [...container.querySelectorAll("details.result-row")];
+                const open = rows.some((r) => !r.open);
+                rows.forEach((r) => { r.open = open; });
+                button.textContent = open ? "Close all" : "Open all";
+            });
+            return button;
+        }
+
         // Download the results as a spreadsheet (CSV) for the gradebook.
         function makeCsvButton(code) {
             const button = makeButton("Download grades (CSV)", "btn-secondary btn-small csv-download", async () => {
@@ -2558,6 +2614,12 @@ function renderProctoringReport(events, container) {
             const container = $("resultsList");
         
             if (!container) return;
+
+            // Rows the teacher had open stay open after a reload (e.g. Regrade).
+            const openAttempts = new Set(
+                [...container.querySelectorAll("details.result-row[open]")]
+                    .map((row) => row.dataset.attempt)
+            );
         
             container.textContent = "Loading results...";
         
@@ -2593,7 +2655,7 @@ function renderProctoringReport(events, container) {
                 const heading = document.createElement("h3");
                 heading.textContent = `Results: ${data.name || data.code}`;
         
-                container.append(heading, makeCsvButton(code));
+                container.append(heading, makeCsvButton(code), makeExpandAllButton(container));
         
                 if (recordingError) {
                     const warning = document.createElement("p");
@@ -2631,11 +2693,16 @@ function renderProctoringReport(events, container) {
                 const matchedRecordingIds = new Set();
         
                 data.submissions.forEach((submission) => {
+                    // One short row per student (name, date and score).
+                    // Clicking it opens the answers, recordings and buttons.
+                    const row = document.createElement("details");
+                    row.className = "result-card result-row";
+                    row.dataset.attempt = String(submission.attemptId ?? "");
+                    row.open = row.dataset.attempt !== "" && openAttempts.has(row.dataset.attempt);
+
                     const card = document.createElement("div");
-                    card.className = "result-card";
-        
-                    const title = document.createElement("h4");
-                    title.textContent = submission.studentName || "Unknown student";
+                    card.className = "result-body";
+
                     const date = document.createElement("p");
 
                     const submittedDate = submission.submittedAt
@@ -2671,9 +2738,23 @@ function renderProctoringReport(events, container) {
         
                     const summary = document.createElement("p");
                     summary.textContent = submission.summary || "";
-        
-                    
-                    card.append(title, date, score, summary);
+
+                    const eventCount = (data.proctoringEvents || []).filter(
+                        (event) =>
+                            submission.attemptId !== null &&
+                            submission.attemptId !== undefined &&
+                            Number(event.attempt_id) === Number(submission.attemptId)
+                    ).length;
+
+                    row.appendChild(resultRowSummary(submission, eventCount));
+                    row.appendChild(card);
+
+                    if (submission.inProgress || submission.gradingFailed) {
+                        card.append(score);
+                    }
+                    if (submission.summary) {
+                        card.append(summary);
+                    }
 
                     // Regrade button: grade the saved answers again with the AI.
                     if (!submission.inProgress &&
@@ -2782,6 +2863,10 @@ function renderProctoringReport(events, container) {
                             ? recordingsByAttempt.get(Number(submission.attemptId)) || []
                             : []
                     );
+
+                    // Which question section each shown recording went into.
+                    const sectionByRecording = new Map();
+                    const itemByRecording = new Map();
         
                     // Show each question and its matching recordings.
                     (submission.questions || []).forEach((q, index) => {
@@ -2868,18 +2953,41 @@ function renderProctoringReport(events, container) {
         
                             questionRecordings.forEach((recording) => {
                                 matchedRecordingIds.add(recording.id);
+                                sectionByRecording.set(recording.id, questionSection);
         
                                 renderRecording(
                                     recording,
                                     code,
                                     questionSection
                                 );
+                                itemByRecording.set(recording.id, questionSection.lastElementChild);
                             });
                         }
         
                         card.appendChild(questionSection);
                     });
         
+                    // A follow-up clip that couldn't be matched by question
+                    // (for example it was saved with only the follow-up's
+                    // wording) goes under the question answered just before it.
+                    let previousSection = null;
+                    let previousItem = null;
+                    studentRecordings.forEach((recording) => {
+                        if (sectionByRecording.has(recording.id)) {
+                            previousSection = sectionByRecording.get(recording.id);
+                            previousItem = itemByRecording.get(recording.id) || null;
+                        } else if (recording.kind === "followup" && previousSection) {
+                            renderRecording(recording, code, previousSection);
+                            const item = previousSection.lastElementChild;
+                            // Keep the clips in the order they were recorded.
+                            if (previousItem && previousItem !== item) previousItem.after(item);
+                            previousItem = item;
+                            matchedRecordingIds.add(recording.id);
+                            sectionByRecording.set(recording.id, previousSection);
+                            itemByRecording.set(recording.id, item);
+                        }
+                    });
+
                     // Recordings already shown under their question aren't
                     // repeated; only any others for this attempt are listed here.
                     const otherRecordings = studentRecordings.filter(
@@ -2907,7 +3015,7 @@ function renderProctoringReport(events, container) {
                         });
                     }
         
-                    container.appendChild(card);
+                    container.appendChild(row);
                 });
         
                 // Show recordings that could not be matched to a score.
