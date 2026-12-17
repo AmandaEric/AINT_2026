@@ -180,6 +180,18 @@ footer {
     font-size: 14px;
 }
 
+footer p { margin: 0; }
+footer .footer-privacy { margin-top: 4px; }
+footer .footer-privacy a { color: #fff; text-decoration: underline; }
+
+/* "What is recorded and who can see it" line on the start cards. */
+.privacy-note {
+    text-align: center;
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: #4a5b6b;
+}
+
 /* ---------- FORMS AND INPUTS ---------- */
 
 label {

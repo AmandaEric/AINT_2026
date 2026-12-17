@@ -25,6 +25,7 @@ Use a made-up student name such as **QA Student 1** so the test data is easy to 
 - [ ] 0.2 The extension's version in `chrome://extensions` matches `extension/manifest.json` in the repository.
 - [ ] 0.3 AI settings: **Test connection** succeeds (and the backup AI, if one is set).
 - [ ] 0.4 Email settings: send yourself a test email, if results emails are used.
+- [ ] 0.5 The **Privacy notice** link in the footer of the Testing and Assessments pages opens `/privacy.html`, and what it says still matches how AINT works (what is recorded, how long videos are kept, which AI service is used).
 
 ## 1. Teacher: set up the test material
 
