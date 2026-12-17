@@ -17,7 +17,7 @@
                 <a href="main.html" class="page-button" aria-current="page">Testing</a>
                 <a href="assessments.html" class="page-button">Assessments</a>
             </nav>
-            <h1> Artificial Intelligent Testing Center </h1>
+            <h1> Artificial Intelligence Testing Center </h1>
             <nav class="nav-group nav-right" aria-label="Teachers">
                 <a href="admin.html" class="page-button">Admin</a>
             </nav>
@@ -31,7 +31,10 @@
                 <div class="exam-info hide-during-exam" id="examInfo">
                     <input class="student-name" type="text" placeholder="Your full name">
                     <input class="test-code" type="text" placeholder="Test Code">
-                    <p class="proctored-info"> This is a proctored exam. Do not leave the testing area. You must accept the terms and conditions to proceed.</p>
+                    <p class="proctored-info"><strong>Welcome!</strong> Enter your name and the code your teacher gave you.
+                        This is a graded test: your camera records your answers and the AINT extension checks
+                        which websites are open. Tick the box below to agree to being recorded.</p>
+                    <p class="device-note">Use a laptop or desktop computer with Google Chrome. Graded tests can't be taken on a phone or tablet.</p>
                     <label class="consent">
                         <input type="checkbox" id="cameraConsent">
                         I agree to be recorded by my camera and microphone (video and audio) while I answer questions.
@@ -90,22 +93,22 @@
         <div class="question-output">
             <p class="question-text"></p>
             <div class="evaluation">
-                <p>AI evaluation will appear here.</p>
+                <p>Your questions will appear here when you start.</p>
             </div>
         </div>
         <div class="response-container">
             <h2 class="answer-heading">Your Answer</h2>
 
             <div class="response-row">
-                <button class="listen" disabled>Start Listening</button>
-                <textarea class="response" placeholder="Your spoken response will appear here..." disabled></textarea>
+                <button class="listen" disabled>🎤 Speak my answer</button>
+                <textarea class="response" placeholder="Press Speak my answer and talk, or type your answer here." disabled></textarea>
             </div>
-            <div class="word-count" id="wordCount" aria-live="polite">Words: 0</div> 
+            <div class="word-count" id="wordCount" aria-live="polite">Words: 0</div>
+            <button class="evaluate" disabled>Submit Answer</button> 
             <div class="test-controls">
                 <div class="timer">0:00</div>
                 <button class="start">Start Test</button>
             </div>
-            <button class="evaluate" disabled>Submit Answer</button>
         </div>
 
     </div>
@@ -179,7 +182,7 @@
     </section>
 
     <footer>
-        <p>&copy; 2026 Artificial Intelligent Testing Center. All rights reserved.</p>
+        <p>&copy; 2026 Artificial Intelligence Testing Center. All rights reserved.</p>
     </footer>
 
     <!-- Order matters: core first, main last -->
