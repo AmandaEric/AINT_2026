@@ -4,9 +4,6 @@
  * Optional countdown timer, Start/Stop button, submitting the exam
  * for grading, picking and asking questions, and the Evaluate
  * button that gets AI follow-up questions.
- *
- * Requires avatar-speech.js to be loaded BEFORE this file
- * (provides speakAsAvatar and stopAvatarSpeech).
  * ============================================================
  */
 // Resolves true (ready), false (not installed), "approval" (installed, and
@@ -266,12 +263,9 @@ renderMyFeedbackLinks();
 prefillFromLink();
 
 // ==========================================
-// STUDENT: REPLAY QUESTION AUDIO
+// STUDENT: QUESTION STATE
 // ==========================================
 
-const replayButton = document.getElementById("replayButton");
-
-let lastSpokenText = "";
 let followUpNeedsAnswer = false;
 let awaitingNext = false;
 const evaluateLabel = el.evaluateButton ? el.evaluateButton.textContent : "Evaluate";
@@ -365,28 +359,6 @@ async function loadReadingMaterial(testCode) {
     }
 }
 
-function setReplayEnabled(enabled) {
-    if (replayButton) {
-        replayButton.disabled = !enabled;
-    }
-}
-
-function replayQuestion() {
-    if (!lastSpokenText || !state.testRunning) {
-        return;
-    }
-
-    if (typeof stopAvatarSpeech === "function") {
-        stopAvatarSpeech();
-    }
-
-    setTimeout(function () {
-        safeSpeak(lastSpokenText);
-    }, 100);
-}
-
-setReplayEnabled(false);
-
 // Helper event binding logic
 const bindEvent = (element, event, handler) => {
     if (typeof on === "function") {
@@ -396,7 +368,6 @@ const bindEvent = (element, event, handler) => {
     }
 };
 
-bindEvent(replayButton, "click", replayQuestion);
 
 // Clears the response box and keeps the word count in step with it.
 // (updateWordCount lives in student-voice.js, which loads after this file.)
@@ -501,9 +472,6 @@ function stopTimer() {
 
     setQuestionButtonsEnabled(false);
 
-    setReplayEnabled(false);
-    lastSpokenText = "";
-
     showQuestionImage("");
     if (photoUi) resetPhotoAnswer(false);
 
@@ -591,10 +559,6 @@ async function finishExam(timeUp = false) {
 
     saveUnsentAnswer();
     stopTimer();
-
-    if (typeof stopAvatarSpeech === "function") {
-        stopAvatarSpeech();
-    }
 
     if (timeUp) {
         alert("Time is up! Your exam will now be submitted.");
@@ -795,7 +759,6 @@ bindEvent(el.startButton, "click", async () => {
             if (examSetupInstructions) {
                 examSetupInstructions.style.display = "none";
             }
-            if (el.avatarContainer) el.avatarContainer.classList.add("avatar-container-large");
 
         } catch (error) {
             console.error("START ERROR:", error);
@@ -1105,21 +1068,6 @@ window.addEventListener("beforeunload", (event) => {
 // ==========================================
 // STUDENT: PICKING AND ASKING QUESTIONS
 // ==========================================
-
-function safeSpeak(text) {
-    lastSpokenText = text;
-    setReplayEnabled(true);
-
-    try {
-        if (typeof speakAsAvatar === "function") {
-            speakAsAvatar(text);
-        } else {
-            console.warn("speakAsAvatar is not loaded. Check js/avatar-speech.js");
-        }
-    } catch (error) {
-        console.error("Avatar speech failed:", error);
-    }
-}
 
 // Load every question from every category into one random pool.
 // Each question keeps its category, points and image.
@@ -1450,9 +1398,6 @@ function askNextQuestion() {
     if (el.evaluateButton) el.evaluateButton.disabled = false;
     if (el.evaluationBox) el.evaluationBox.innerHTML = "<p>Waiting for student response...</p>";
 
-    // Speak the question last, so a speech problem can't block the controls
-    // TEMPORARILY DISABLED: AI avatar speech
-    // safeSpeak(picked.text);
 }
 
 
@@ -1569,8 +1514,6 @@ async function handleEvaluate() {
             if (el.evaluateButton) {
                 el.evaluateButton.disabled = false;
             }
-
-            safeSpeak(data.followUpQuestion);
 
             if (typeof startAnswerRecording === "function") {
                 startAnswerRecording({

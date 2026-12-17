@@ -67,8 +67,6 @@ const el = {
     evaluateButton: document.querySelector(".evaluate"),
     evaluationBox: document.querySelector(".evaluation"),
 
-    // Avatar
-    mouth: document.getElementById("ai-avatar"),
 
     // Admin question lists
     objectiveList: document.getElementById("objectiveList"),
@@ -103,8 +101,6 @@ const el = {
     testCodeInput: document.querySelector(".test-code"),
     examInfo: document.querySelector(".exam-info"),
 
-    // AI avatar container
-    avatarContainer: document.querySelector(".avatar-container"),
 
     // Admin: login screen and page
     adminLogin: document.getElementById("adminLogin"),

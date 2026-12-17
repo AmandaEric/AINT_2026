@@ -85,10 +85,7 @@ recognition needs localhost or https to get microphone permission.
 The AI provider (Google Gemini, OpenAI, Anthropic Claude, Groq, OpenRouter, Mistral AI, DeepSeek, xAI Grok, Together AI, Fireworks AI or Cerebras, with an optional backup) is chosen
 on the AI and database settings page, not in .env.
 
-There is no talking avatar: questions and follow-ups are shown as text only. Some
-leftover avatar and speech files are still in the project (public/js/avatar-speech.js,
-public/avatar-frames/, tts/ and the KOKORO_TTS_URL setting). They aren't used and can be
-removed later.
+There is no talking avatar: questions and follow-ups are shown as text only.
 
 ## 4. Browser support
 Speech recognition (SpeechRecognition / webkitSpeechRecognition) works in Chrome and
