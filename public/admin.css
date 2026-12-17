@@ -636,3 +636,17 @@
     border-radius: 8px;
     background: #fff;
 }
+
+/* A closed test: nobody new can start it */
+.type-tag.closed-tag {
+    background: #fdecea;
+    color: #b3261e;
+}
+
+.test-card.test-closed {
+    border-left-color: #b3261e;
+}
+
+.csv-download {
+    margin: 4px 0 12px;
+}

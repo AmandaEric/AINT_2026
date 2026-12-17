@@ -256,6 +256,7 @@ CREATE TABLE `tests` (
   `feedback_per_question` tinyint(1) NOT NULL DEFAULT '0',
   `class_overview_json` longtext,
   `class_overview_at` datetime DEFAULT NULL,
+  `is_closed` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `test_code` (`test_code`),
   KEY `fk_tests_admin` (`admin_id`),

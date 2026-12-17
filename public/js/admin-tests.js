@@ -1258,6 +1258,44 @@
                     heading.appendChild(tag);
                 }
 
+                if (test.closed) {
+                    card.classList.add("test-closed");
+                    const tag = document.createElement("span");
+                    tag.className = "type-tag closed-tag";
+                    tag.textContent = "Closed";
+                    tag.title = "Students can't start this test. Anyone already taking it can still finish.";
+                    heading.appendChild(tag);
+                }
+
+                // Close the test after the deadline so nobody new can start it.
+                const closeButton = makeButton(
+                    test.closed ? "Reopen Test" : "Close Test",
+                    "btn-secondary",
+                    async () => {
+                        const closing = !test.closed;
+                        const message = closing
+                            ? `Close "${test.name || test.code}" (${test.code})?\n\n` +
+                              "Students won't be able to start it. Anyone taking it right now can still finish and submit. " +
+                              "Results stay as they are, and you can reopen it at any time."
+                            : `Reopen "${test.name || test.code}" (${test.code}) so students can start it again?`;
+
+                        if (!confirm(message)) return;
+
+                        closeButton.disabled = true;
+
+                        try {
+                            await api(`/api/tests/${encodeURIComponent(test.code)}`, {
+                                method: "PATCH",
+                                body: JSON.stringify({ closed: closing })
+                            });
+                            await loadTests();
+                        } catch (error) {
+                            alert(`Could not ${closing ? "close" : "reopen"} the test: ${error.message}`);
+                            closeButton.disabled = false;
+                        }
+                    }
+                );
+
                 const editButton = makeButton(
                     "Edit Test",
                     "",
@@ -1311,6 +1349,7 @@
                     details,
                     editButton,
                     resultsButton,
+                    closeButton,
                     deleteButton
                 );
 
@@ -1501,6 +1540,52 @@
        RESULTS
        ---------------------------------------------------------- */
     // Fetch a recording using the admin's authorization token.
+        // Download the results as a spreadsheet (CSV) for the gradebook.
+        function makeCsvButton(code) {
+            const button = makeButton("Download grades (CSV)", "btn-secondary btn-small csv-download", async () => {
+                button.disabled = true;
+
+                try {
+                    let timeZone = "";
+                    try {
+                        timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+                    } catch {
+                    }
+
+                    const response = await fetch(
+                        `${API}/api/tests/${encodeURIComponent(code)}/results.csv?tz=${encodeURIComponent(timeZone)}`,
+                        { headers: { Authorization: `Bearer ${getToken()}` } }
+                    );
+
+                    if (!response.ok) {
+                        let message = "Could not make the spreadsheet.";
+                        try {
+                            const data = await response.json();
+                            message = data.error || message;
+                        } catch {
+                        }
+                        throw new Error(message);
+                    }
+
+                    const url = URL.createObjectURL(await response.blob());
+                    const link = document.createElement("a");
+                    link.href = url;
+                    link.download = `AINT-${code}-results.csv`;
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 10000);
+                } catch (error) {
+                    alert(error.message);
+                } finally {
+                    button.disabled = false;
+                }
+            });
+
+            button.title = "One row per submitted attempt. Open it in Excel or Google Sheets and copy the scores into Canvas.";
+            return button;
+        }
+
         async function fetchRecording(code, recordingId, download = false) {
             const downloadQuery = download ? "?download=1" : "";
 
@@ -2333,6 +2418,7 @@ function renderProctoringReport(events, container) {
                 head.appendChild(releaseAll);
             }
 
+            head.appendChild(makeCsvButton(code));
             container.appendChild(head);
 
             if (!data.submissions.length) {
@@ -2507,7 +2593,7 @@ function renderProctoringReport(events, container) {
                 const heading = document.createElement("h3");
                 heading.textContent = `Results: ${data.name || data.code}`;
         
-                container.appendChild(heading);
+                container.append(heading, makeCsvButton(code));
         
                 if (recordingError) {
                     const warning = document.createElement("p");
