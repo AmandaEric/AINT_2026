@@ -1396,7 +1396,7 @@ function askNextQuestion() {
     if (el.responseBox) el.responseBox.disabled = false;
     if (el.listenButton) el.listenButton.disabled = false;
     if (el.evaluateButton) el.evaluateButton.disabled = false;
-    if (el.evaluationBox) el.evaluationBox.innerHTML = "<p>Waiting for student response...</p>";
+    if (el.evaluationBox) el.evaluationBox.innerHTML = "<p>Take your time. Speak or type your answer below, then press <strong>Submit Answer</strong>.</p>";
 
 }
 

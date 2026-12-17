@@ -47,7 +47,7 @@ if (SpeechRecognition) {
         state.isListening = true;
 
         if (el.listenButton) {
-            el.listenButton.textContent = "Stop Listening";
+            el.listenButton.textContent = "Done speaking";
         }
 
         console.log("Speech recognition started.");
@@ -59,7 +59,7 @@ if (SpeechRecognition) {
         state.isListening = false;
 
         if (el.listenButton) {
-            el.listenButton.textContent = "Start Listening";
+            el.listenButton.textContent = "🎤 Speak my answer";
         }
 
         console.log("Speech recognition stopped.");
