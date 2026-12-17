@@ -131,16 +131,6 @@ CREATE TABLE `Proctoring_Events` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `Question_Attachments` (
-  `Question_id` int NOT NULL,
-  `file_name` varchar(255) NOT NULL,
-  `mime_type` varchar(100) NOT NULL,
-  `data` mediumblob NOT NULL,
-  PRIMARY KEY (`Question_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `Questions` (
   `Question_id` int NOT NULL AUTO_INCREMENT,
   `Test_id` int NOT NULL,
