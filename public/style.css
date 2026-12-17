@@ -1960,3 +1960,230 @@ body.exam-active .exam-heading {
     clip: rect(0 0 0 0);
     white-space: nowrap;
 }
+
+/* ---------- TESTING PAGE: same friendly look as the Assessments page ---------- */
+
+body[data-page="testing"] {
+    background: linear-gradient(180deg, #eef2f7 0%, #fcf8f3 420px);
+}
+
+body[data-page="testing"] .center-screen {
+    flex-direction: column;
+    gap: 0;
+}
+
+/* Start card */
+body[data-page="testing"] .exam-info.testing-start {
+    width: 100%;
+    margin-top: 22px;
+    gap: 10px;
+    border: 0;
+    border-top: 6px solid #223e5b;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(28, 47, 69, 0.08);
+}
+body[data-page="testing"] .testing-start h2 { font-size: 20px; }
+body[data-page="testing"] .testing-start .student-name,
+body[data-page="testing"] .testing-start .test-code {
+    border-radius: 12px;
+    background: #fcf8f3;
+}
+body[data-page="testing"] .testing-start .consent {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #fcf8f3;
+    font-size: 14px;
+    line-height: 1.4;
+}
+body[data-page="testing"] .testing-start .type-help-link {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: #4b5a5e;
+    text-align: center;
+}
+body[data-page="testing"] .exam-info .start.start-at-top {
+    margin: 2px 0 0;
+}
+
+/* Extension check: one status line instead of a big yellow box */
+.extension-check {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #f4f7fb;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+}
+.extension-check #extensionStatus {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: #1c2f45;
+}
+.extension-check #extensionStatus::before {
+    content: "";
+    flex: 0 0 10px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #9aa7b4;
+}
+.extension-check #extensionStatus[data-state="ok"] { color: #1d6b3a; }
+.extension-check #extensionStatus[data-state="ok"]::before { background: #2e9e5b; }
+.extension-check #extensionStatus[data-state="approval"] { color: #8a4b00; }
+.extension-check #extensionStatus[data-state="approval"]::before { background: #e0a030; }
+.extension-check #extensionStatus[data-state="missing"] { color: #b3261e; }
+.extension-check #extensionStatus[data-state="missing"]::before { background: #b3261e; }
+.extension-install-link {
+    color: #223e5b;
+    font-weight: bold;
+    white-space: nowrap;
+}
+.extension-check:has(#extensionStatus[data-state="ok"]) .extension-install-link {
+    font-weight: normal;
+    font-size: 13px;
+}
+
+/* Before you press Start Test */
+body[data-page="testing"] .exam-setup-instructions {
+    box-sizing: border-box;
+    width: calc(100% - 32px);
+    max-width: 520px;
+    margin: 18px auto 0;
+    padding: 16px 20px;
+    border: 0;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 4px 16px rgba(28, 47, 69, 0.06);
+    font-family: Arial, sans-serif;
+}
+body[data-page="testing"] .exam-setup-instructions h3 {
+    margin: 0 0 6px;
+    font-size: 17px;
+    color: #1c2f45;
+}
+body[data-page="testing"] .exam-setup-instructions .setup-steps {
+    margin: 6px 0 12px;
+    line-height: 1.5;
+}
+body[data-page="testing"] .exam-setup-instructions .setup-warning {
+    border-radius: 10px;
+}
+
+/* Before starting: only the welcome, the card and the instructions show. */
+body[data-page="testing"]:not(.exam-active):not(.exam-done) .question-output,
+body[data-page="testing"]:not(.exam-active):not(.exam-done) .response-container {
+    display: none;
+}
+
+/* During the test: white cards with a navy top edge */
+body[data-page="testing"] .question-output,
+body[data-page="testing"] .response-container {
+    border: 0;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(28, 47, 69, 0.07);
+}
+body[data-page="testing"] .question-output {
+    margin-top: 18px;
+    padding: 18px 20px;
+    border-top: 6px solid #223e5b;
+}
+body[data-page="testing"] .question-output .question-text {
+    font-size: 21px;
+    line-height: 1.45;
+    color: #1c2f45;
+}
+body[data-page="testing"] .response-container .answer-heading { color: #223e5b; }
+body[data-page="testing"] .response {
+    border-radius: 12px;
+    background: #fcf8f3;
+}
+body[data-page="testing"] .timer {
+    border-color: #223e5b;
+    background: #eef2f7;
+}
+
+@media (max-width: 640px) {
+    body[data-page="testing"] .question-output .question-text { font-size: 18px; }
+    body[data-page="testing"] .exam-info.testing-start { border-radius: 16px; }
+}
+
+/* Testing page welcome: compact, so Start Test fits on a laptop screen */
+body[data-page="testing"] .test-welcome { margin-top: 18px; }
+body[data-page="testing"] .test-welcome h2 { margin: 0 0 6px; font-size: 26px; }
+body[data-page="testing"] .test-welcome p { font-size: 16px; }
+body[data-page="testing"] .test-welcome .welcome-steps { margin-top: 12px; }
+body[data-page="testing"] .exam-info.testing-start { margin-top: 16px; padding: 18px 24px; }
+body[data-page="testing"] .testing-start h2 { margin-bottom: 0; }
+
+/* The computer note sits inside the extension line on the Testing page */
+.extension-check .device-note {
+    flex: 1 1 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #4b5a5e;
+    font-size: 13px;
+}
+body[data-page="testing"] .testing-start .consent { margin: 0; }
+
+/* Wide screens: welcome and instructions on the left, start card on the
+   right, so Start Test is near the top of a laptop screen. */
+body[data-page="testing"] .testing-intro .exam-setup-instructions {
+    display: block;
+}
+@media (min-width: 980px) {
+    body[data-page="testing"]:not(.exam-active) .testing-top {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+        align-items: start;
+        gap: 36px;
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 0 24px;
+    }
+    body[data-page="testing"] .testing-intro { padding-top: 22px; }
+    body[data-page="testing"] .test-welcome {
+        margin: 0;
+        padding: 0;
+        text-align: left;
+    }
+    body[data-page="testing"] .test-welcome h2 { font-size: 30px; }
+    body[data-page="testing"] .test-welcome p { margin: 0; max-width: none; }
+    body[data-page="testing"] .test-welcome .welcome-steps {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    body[data-page="testing"] .testing-intro .exam-setup-instructions {
+        width: auto;
+        max-width: none;
+        margin: 18px 0 0;
+    }
+    body[data-page="testing"] .exam-info.testing-start { margin-top: 22px; }
+}
+
+/* After submitting: only the "Exam submitted" message is left. */
+body[data-page="testing"].exam-done .testing-intro,
+body[data-page="testing"].exam-done .testing-start,
+body[data-page="testing"].exam-done .response-container,
+body[data-page="testing"].exam-done .question-progress {
+    display: none !important;
+}
+
+/* Narrow screens: welcome, then the start card, then the instructions. */
+@media (max-width: 979px) {
+    body[data-page="testing"]:not(.exam-active) .testing-top {
+        display: flex;
+        flex-direction: column;
+    }
+    body[data-page="testing"]:not(.exam-active):not(.exam-done) .testing-intro { display: contents; }
+    body[data-page="testing"] .test-welcome { order: 0; }
+    body[data-page="testing"] .center-screen { order: 1; }
+    body[data-page="testing"] .testing-intro .exam-setup-instructions { order: 2; }
+}

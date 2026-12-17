@@ -62,7 +62,7 @@ async function updateExtensionStatus() {
     if (!extensionStatus) return;
 
     extensionStatus.textContent = "Checking for AINT Exam Monitor...";
-    extensionStatus.style.color = "black";
+    extensionStatus.dataset.state = "checking";
 
     // Try detecting the extension up to 4 times.
     for (let attempt = 1; attempt <= 4; attempt++) {
@@ -71,14 +71,14 @@ async function updateExtensionStatus() {
 
         if (extensionInstalled === true) {
             extensionStatus.textContent = "AINT Exam Monitor detected.";
-            extensionStatus.style.color = "green";
+            extensionStatus.dataset.state = "ok";
             return;
         }
 
         if (extensionInstalled === "approval") {
             extensionStatus.textContent =
                 "AINT Exam Monitor needs your OK for this site. Click Allow in the pop-up window.";
-            extensionStatus.style.color = "#9a4a35";
+            extensionStatus.dataset.state = "approval";
             waitForSiteApproval(extensionStatus);
             return;
         }
@@ -87,7 +87,7 @@ async function updateExtensionStatus() {
             extensionStatus.textContent =
                 "AINT Exam Monitor isn't allowed on this site. Open the extension's options, " +
                 "remove this site from \"Sites you said no to\", then reload this page.";
-            extensionStatus.style.color = "red";
+            extensionStatus.dataset.state = "missing";
             return;
         }
 
@@ -100,7 +100,7 @@ async function updateExtensionStatus() {
     extensionStatus.textContent =
         "AINT Exam Monitor not detected. Please install it before starting.";
 
-    extensionStatus.style.color = "red";
+    extensionStatus.dataset.state = "missing";
 }
 
 // Turn the status green once the student clicks Allow in the pop-up.
@@ -110,7 +110,7 @@ function waitForSiteApproval(extensionStatus) {
         if (event.data?.source === "AINT_EXTENSION" && event.data?.type === "AINT_EXTENSION_READY") {
             window.removeEventListener("message", onMessage);
             extensionStatus.textContent = "AINT Exam Monitor detected.";
-            extensionStatus.style.color = "green";
+            extensionStatus.dataset.state = "ok";
         }
     }
     window.addEventListener("message", onMessage);
@@ -655,6 +655,7 @@ bindEvent(el.startButton, "click", async () => {
                 if (extensionStatus) {
                     extensionStatus.textContent =
                         "AINT Exam Monitor is not detected. Please install it before starting.";
+                    extensionStatus.dataset.state = "missing";
                 }
 
                 alert(
@@ -666,7 +667,8 @@ bindEvent(el.startButton, "click", async () => {
             }
 
             if (extensionStatus) {
-                extensionStatus.textContent = "AINT extension detected.";
+                extensionStatus.textContent = "AINT Exam Monitor detected.";
+                extensionStatus.dataset.state = "ok";
             }
         }
 

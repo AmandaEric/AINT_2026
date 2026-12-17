@@ -26,69 +26,64 @@
 
         <div class="main-container" role="main">
             <h1 class="exam-heading">Test in progress</h1>
-            <div class="center-screen">
-                
-                <div class="exam-info hide-during-exam" id="examInfo">
-                    <input class="student-name" type="text" placeholder="Your full name">
-                    <input class="test-code" type="text" placeholder="Test Code">
-                    <p class="proctored-info"><strong>Welcome!</strong> Enter your name and the code your teacher gave you.
-                        This is a graded test: your camera records your answers and the AINT extension checks
-                        which websites are open. Tick the box below to agree to being recorded.</p>
-                    <p class="device-note">Use a laptop or desktop computer with Google Chrome. Graded tests can't be taken on a phone or tablet.</p>
-                    <label class="consent">
-                        <input type="checkbox" id="cameraConsent">
-                        I agree to be recorded by my camera and microphone (video and audio) while I answer questions.
-                    </label>
-                    <p id="wrongPageNote" class="wrong-page-note" hidden>
-                        That code is for an <strong>assessment</strong>.
-                        <a href="assessments.html" id="wrongPageLink">Take it on the Assessments page</a>.
-                    </p>
-                    <p class="type-help-link">
-                        Not sure what to expect? See <a href="#aboutTests">What to expect in a Test</a> below.
-                        Taking an assessment? Use the <a href="assessments.html">Assessments page</a>.
-                    </p>
-                </div>
-                <div id="extensionNotice" class="extension-notice hide-during-exam">
-                    <h2 class="extension-notice-title">Chrome Extension Required</h2>
-                
-                    <p>
-                        This exam uses the AINT Exam Monitor extension to monitor
-                        approved and unauthorized websites during your exam.
-                    </p>
-                
-                    <p>
-                        Please install the extension in Google Chrome before starting.
-                    </p>
-                
-                    <a
-                        href="/extension-install.html"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="extension-install-button"
-                    >
-                        Installation Instructions
-                    </a>
-                
-                    <p id="extensionStatus">
-                        Checking for the AINT extension...
-                    </p>
-                </div>
-                    
-                <div class="question-image-container">
-                    <img id="question-image" alt="Image for this question" hidden>
-                </div>
-           
-        </div>
+            <div class="testing-top">
+                <div class="testing-intro hide-during-exam">
+                    <section class="assessment-welcome test-welcome hide-during-exam">
+                        <h2>Ready for your test?</h2>
+                        <p>
+                            It counts toward your grade. Your camera records your answers and the
+                            AINT extension checks which websites are open, like a test in class.
+                        </p>
+                        <ol class="welcome-steps">
+                            <li><span>1</span>Enter your name and code</li>
+                            <li><span>2</span>Agree to be recorded</li>
+                            <li><span>3</span>Answer out loud or by typing</li>
+                        </ol>
+                    </section>
 
-            <div id="examSetupInstructions" class="exam-setup-instructions">
-                <h3>Before you start</h3>
-                <ol class="setup-steps">
-                    <li>Open AINT in its own <strong>maximized</strong> Chrome window.</li>
-                    <li>Open your approved websites as tabs in a <strong>different</strong> window.</li>
-                    <li>Make sure the AINT extension is installed, then press <strong>Start Test</strong>.</li>
-                </ol>
-                <p class="setup-warning">Websites that aren't approved are reported to your teacher.</p>
+                    <div id="examSetupInstructions" class="exam-setup-instructions hide-during-exam">
+                        <h3>Before you press Start Test</h3>
+                        <ol class="setup-steps">
+                            <li>Open AINT in its own <strong>maximized</strong> Chrome window.</li>
+                            <li>Open your approved websites as tabs in a <strong>different</strong> window.</li>
+                            <li>Make sure the AINT extension is installed, then press <strong>Start Test</strong>.</li>
+                        </ol>
+                        <p class="setup-warning">Websites that aren't approved are reported to your teacher.</p>
+                    </div>
+                </div>
+
+                <div class="center-screen">
+
+                    <div class="exam-info assessment-start testing-start hide-during-exam" id="examInfo">
+                        <h2>Start your test</h2>
+                        <input class="student-name" type="text" placeholder="Your full name" autocomplete="name">
+                        <input class="test-code" type="text" placeholder="Test code" autocomplete="off">
+                        <div id="extensionNotice" class="extension-check">
+                            <p id="extensionStatus" data-state="checking">Checking for the AINT extension...</p>
+                            <a href="/extension-install.html" target="_blank" rel="noopener noreferrer"
+                               class="extension-install-link">How to install the extension</a>
+                            <p class="device-note">Use Google Chrome on a laptop or desktop computer, not a phone or tablet.</p>
+                        </div>
+                        <label class="consent">
+                            <input type="checkbox" id="cameraConsent">
+                            I agree to be recorded by my camera and microphone (video and audio) while I answer questions.
+                        </label>
+                        <p id="wrongPageNote" class="wrong-page-note" hidden>
+                            That code is for an <strong>assessment</strong>.
+                            <a href="assessments.html" id="wrongPageLink">Take it on the Assessments page</a>.
+                        </p>
+                        <p class="type-help-link">
+                            Not sure what to expect? See <a href="#aboutTests">What to expect in a Test</a> below.
+                            Taking an assessment? Use the <a href="assessments.html">Assessments page</a>.
+                        </p>
+                    </div>
+
+                    <div class="question-image-container">
+                        <img id="question-image" alt="Image for this question" hidden>
+                    </div>
+                </div>
             </div>
+
 
         <div class="question-output">
             <div id="questionProgress" class="question-progress" hidden>
