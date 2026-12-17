@@ -205,8 +205,9 @@ function startAnswerRecording(meta) {
     }, MAX_CLIP_SECONDS * 1000);
 }
 
-// Stops the clip and uploads it. Returns a promise that finishes
-// when the upload is done.
+// Stops the clip and starts uploading it in the background. The promise
+// finishes as soon as the clip has stopped, so the exam can move on
+// straight away; finishRecordings() waits for the uploads.
 function stopAnswerRecording() {
     const recorder = activeRecorder;
     if (!recorder) return Promise.resolve();
@@ -222,14 +223,18 @@ function stopAnswerRecording() {
     activeAutoStop = null;
     setRecordingLabel(false);
 
-    const done = new Promise((resolve) => {
-        recorder.onstop = async () => {
+    const stoppedAt = Date.now();
+
+    const stopped = new Promise((resolve) => {
+        recorder.onstop = () => {
             const blob = new Blob(chunks, {
                 type: recorder.mimeType || "video/webm"
             });
 
             if (blob.size > 0) {
-                await uploadClip(blob, meta, Date.now() - startedAt);
+                const upload = uploadClip(blob, meta, startedAt, stoppedAt - startedAt);
+                pendingUploads.add(upload);
+                upload.finally(() => pendingUploads.delete(upload));
             }
 
             resolve();
@@ -242,10 +247,12 @@ function stopAnswerRecording() {
         recorder.onstop();
     }
 
-    pendingUploads.add(done);
-    done.finally(() => pendingUploads.delete(done));
+    // Counted as pending until the upload has been queued, so
+    // finishRecordings() never misses a clip that is still stopping.
+    pendingUploads.add(stopped);
+    stopped.finally(() => pendingUploads.delete(stopped));
 
-    return done;
+    return stopped;
 }
 
 function isRecordingNow() {
@@ -255,11 +262,12 @@ function isRecordingNow() {
 // ------------------------------------------
 // UPLOAD
 // ------------------------------------------
-async function uploadClip(blob, meta, durationMs) {
+async function uploadClip(blob, meta, startedAt, durationMs) {
     const params = new URLSearchParams({
         attemptId: String(exam.attemptId),
         kind: meta.kind,
         durationMs: String(Math.round(durationMs)),
+        startedAt: new Date(startedAt).toISOString(),
         question: String(meta.question || "").slice(0, 300)
     });
 
@@ -304,7 +312,11 @@ async function uploadClip(blob, meta, durationMs) {
 // uploads once the attempt is marked as submitted.
 async function finishRecordings() {
     await stopAnswerRecording();
-    await Promise.allSettled([...pendingUploads]);
+    // A clip that has just stopped adds its upload to the list, so keep
+    // waiting until nothing is left.
+    while (pendingUploads.size > 0) {
+        await Promise.allSettled([...pendingUploads]);
+    }
 }
 
 // ------------------------------------------

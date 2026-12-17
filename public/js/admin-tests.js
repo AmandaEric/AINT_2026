@@ -1530,6 +1530,37 @@
 
 
         // Display Play and Download buttons for one recording.
+        // When a clip started. Older clips only have the upload time.
+        function recordingStartTime(recording) {
+            const date = new Date(recording.started_at || recording.created_at || "");
+            return Number.isNaN(date.getTime()) ? null : date;
+        }
+
+        // Oldest first, and "part 2 of 3" for long answers that were split.
+        function orderRecordings(list) {
+            const sorted = [...list].sort((a, b) =>
+                (recordingStartTime(a)?.getTime() || 0) - (recordingStartTime(b)?.getTime() || 0) ||
+                a.id - b.id
+            );
+
+            const groups = new Map();
+            sorted.forEach((recording) => {
+                const key = `${recording.kind}|${recording.question_id ?? ""}|${recording.question_text || ""}`;
+                if (!groups.has(key)) groups.set(key, []);
+                groups.get(key).push(recording);
+            });
+
+            groups.forEach((clips) => {
+                clips.forEach((recording, index) => {
+                    recording.partLabel = clips.length > 1
+                        ? `part ${index + 1} of ${clips.length}`
+                        : "";
+                });
+            });
+
+            return sorted;
+        }
+
         function renderRecording(recording, code, container) {
             const item = document.createElement("div");
             item.className = "recording-item";
@@ -1541,8 +1572,14 @@
                 followup: "Follow-up recording",
             }[recording.kind] || "Recording";
             const seconds = Math.max(1, Math.round((recording.duration_ms || 0) / 1000));
-            description.textContent =
-                `${kindLabel} · ${seconds} ${seconds === 1 ? "second" : "seconds"}`;
+            const started = recordingStartTime(recording);
+            description.textContent = [
+                kindLabel + (recording.partLabel ? ` (${recording.partLabel})` : ""),
+                started
+                    ? `recorded at ${started.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })}`
+                    : "",
+                `${seconds} ${seconds === 1 ? "second" : "seconds"}`
+            ].filter(Boolean).join(" · ");
 
             const videoContainer = document.createElement("div");
 
@@ -2654,9 +2691,11 @@ function renderProctoringReport(events, container) {
                 
 
                     // Find recordings for this exact attempt.
-                    const studentRecordings = submission.attemptId
-                        ? recordingsByAttempt.get(Number(submission.attemptId)) || []
-                        : [];
+                    const studentRecordings = orderRecordings(
+                        submission.attemptId
+                            ? recordingsByAttempt.get(Number(submission.attemptId)) || []
+                            : []
+                    );
         
                     // Show each question and its matching recordings.
                     (submission.questions || []).forEach((q, index) => {

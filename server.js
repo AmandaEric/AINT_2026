@@ -4692,6 +4692,13 @@ app.post(
             const questionId = Number(req.query.questionId);
             const questionText = String(req.query.question || "").slice(0, 1000);
             const durationMs = Math.max(0, Math.round(Number(req.query.durationMs) || 0));
+
+            // When the clip started, from the student's browser. Ignore a time
+            // that is clearly wrong (a badly set clock) rather than save it.
+            const startedAt = new Date(String(req.query.startedAt || ""));
+            const startedOk =
+                !Number.isNaN(startedAt.getTime()) &&
+                Math.abs(Date.now() - startedAt.getTime()) < 24 * 60 * 60 * 1000;
             const mime = String(req.headers["content-type"] || "").split(";")[0];
 
             if (
@@ -4725,12 +4732,15 @@ app.post(
 
             await pool.execute(
                 `INSERT INTO Answer_Recordings
-                    (attempt_id, test_code, question_id, question_text, kind, mime_type, duration_ms, video_data)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+                    (attempt_id, test_code, question_id, question_text, kind, mime_type,
+                     duration_ms, started_at, video_data)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                 [
                     attemptId, code,
                     Number.isInteger(questionId) && questionId > 0 ? questionId : null,
-                    questionText || null, kind, mime, durationMs, req.body
+                    questionText || null, kind, mime, durationMs,
+                    startedOk ? startedAt.toISOString().slice(0, 23).replace("T", " ") : null,
+                    req.body
                 ]
             );
 
@@ -4749,11 +4759,12 @@ app.get("/api/tests/:code/recordings", requireAdmin, async (req, res, next) => {
 
         const [rows] = await pool.execute(
             `SELECT r.id, r.attempt_id, r.question_id, r.question_text, r.kind,
-                    r.duration_ms, r.created_at, r.viewed_at, ea.student_name
+                    r.duration_ms, r.created_at, r.viewed_at, ea.student_name,
+                    DATE_FORMAT(r.started_at, '%Y-%m-%dT%H:%i:%s.%fZ') AS started_at
                FROM Answer_Recordings r
                LEFT JOIN Exam_Attempts ea ON ea.attempt_id = r.attempt_id
               WHERE r.test_code = ?
-              ORDER BY r.attempt_id, r.id`,
+              ORDER BY r.attempt_id, COALESCE(r.started_at, r.created_at), r.id`,
             [test.test_code]
         );
 

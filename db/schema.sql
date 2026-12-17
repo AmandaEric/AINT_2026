@@ -82,6 +82,7 @@ CREATE TABLE `Answer_Recordings` (
   `kind` varchar(20) NOT NULL,
   `mime_type` varchar(100) NOT NULL,
   `duration_ms` int NOT NULL DEFAULT '0',
+  `started_at` datetime(3) DEFAULT NULL,
   `video_data` longblob NOT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `viewed_at` timestamp NULL DEFAULT NULL,
