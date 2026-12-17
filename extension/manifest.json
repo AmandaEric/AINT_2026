@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "AINT Exam Monitor",
-    "version": "1.4.1",
+    "version": "1.4.2",
     "description": "Monitors approved and unauthorized websites during AINT exams. Works on any school's AINT site once you allow it.",
     "permissions": [
         "tabs",

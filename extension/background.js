@@ -24,7 +24,8 @@ const activeExams = new Map();
 
 // Trusted without asking.
 const BUILT_IN_HOSTS = new Set([
-    "aint2026-production.up.railway.app"
+    "aint2026-production.up.railway.app",
+    "studentaintcenter.org"
 ]);
 
 // Local development servers.
