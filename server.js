@@ -1960,7 +1960,7 @@ app.post("/api/tests", requireAdmin, async (req, res, next) => {
 app.get("/api/admin/tests", requireAdmin, async (req, res, next) => {
     try {
         const [rows] = await pool.execute(
-            `SELECT t.test_code, t.test_name, t.created_at, t.test_type,
+            `SELECT t.test_code, t.test_name, t.created_at, t.test_type, t.is_closed,
               (SELECT COUNT(*) FROM Questions q WHERE q.Test_id = t.id) AS question_count,
               (SELECT COUNT(*) FROM Test_Scores s WHERE s.Test_id = t.id
                 AND s.feedback_released = 0) AS unreleased,
@@ -1985,6 +1985,7 @@ app.get("/api/admin/tests", requireAdmin, async (req, res, next) => {
                 average: t.test_type === "FEEDBACK" || t.average === null ? null : Number(t.average),
                 testType: t.test_type || "GRADED",
                 waitingForReview: t.test_type === "FEEDBACK" ? Number(t.unreleased) : 0,
+                closed: Boolean(t.is_closed),
                 createdAt: t.created_at,
             })),
         });
@@ -2923,6 +2924,12 @@ app.patch("/api/tests/:code", requireAdmin, async (req, res, next) => {
         const fields = [];
         const values = [];
 
+        // Open or close the test for new students.
+        if (req.body.closed !== undefined) {
+            fields.push("is_closed = ?");
+            values.push(req.body.closed === true || req.body.closed === "true" ? 1 : 0);
+        }
+
         if (req.body.name !== undefined) {
             const name = String(req.body.name || "").trim().slice(0, 255);
             fields.push("test_name = ?");
@@ -3150,6 +3157,171 @@ app.get("/api/tests/:code/results", requireAdmin, async (req, res, next) => {
 });
 
 
+// One spreadsheet cell. Quotes are doubled, and a cell that a spreadsheet
+// would run as a formula (student names are typed by students) starts
+// with an apostrophe so it shows as plain text.
+function csvCell(value) {
+    let text = value === null || value === undefined ? "" : String(value);
+
+    if (/^[=+\-@\t\r]/.test(text)) {
+        text = "'" + text;
+    }
+
+    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+// The teacher's time zone (sent by the browser) for the "Submitted" column.
+function csvDateFormatter(timeZone) {
+    const options = {
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", hour12: false
+    };
+
+    try {
+        return new Intl.DateTimeFormat("en-CA", { ...options, timeZone: String(timeZone || "UTC") });
+    } catch {
+        return new Intl.DateTimeFormat("en-CA", { ...options, timeZone: "UTC" });
+    }
+}
+
+// Download the results as a CSV file, one row per submitted attempt,
+// for copying grades into Canvas or another gradebook.
+app.get("/api/tests/:code/results.csv", requireAdmin, async (req, res, next) => {
+    try {
+        const test = await getOwnedTest(req.params.code, req.admin.Admin_id);
+
+        if (!test) {
+            return res.status(404).json({
+                success: false,
+                error: "Test not found."
+            });
+        }
+
+        const isFeedback = test.test_type === "FEEDBACK";
+
+        const [[questionTotal]] = await pool.execute(
+            `SELECT COUNT(*) AS n FROM Questions WHERE Test_id = ?`,
+            [test.id]
+        );
+
+        const [rows] = await pool.execute(
+            `SELECT s.Test_Scores_id, s.score_percent, s.grading_failed,
+                    s.duration_seconds, s.submitted_at, s.details_json,
+                    s.attempt_id, st.student_name,
+                    (SELECT COUNT(*) FROM Proctoring_Events pe
+                      WHERE pe.attempt_id = s.attempt_id) AS event_count
+               FROM Test_Scores s
+               JOIN Students st ON st.Students_id = s.Students_id
+              WHERE s.Test_id = ?
+              ORDER BY st.student_name, s.submitted_at, s.Test_Scores_id`,
+            [test.id]
+        );
+
+        const formatDate = csvDateFormatter(req.query.tz);
+        const attemptNumbers = new Map();
+
+        const parsed = rows.map((r) => {
+            let details = [];
+
+            try {
+                const value = JSON.parse(r.details_json || "[]");
+                details = Array.isArray(value) ? value : value.questions || [];
+            } catch {
+            }
+
+            const key = String(r.student_name || "").trim().toLowerCase();
+            const attempt = (attemptNumbers.get(key) || 0) + 1;
+            attemptNumbers.set(key, attempt);
+
+            return { r, details, attempt };
+        });
+
+        // Enough question columns for the test as it is now and for
+        // older submissions made before a question was removed.
+        const questionCount = Math.max(
+            Number(questionTotal.n) || 0,
+            ...parsed.map((p) => p.details.length),
+            0
+        );
+
+        const header = ["Student", "Attempt", "Submitted", "Time taken (minutes)"];
+
+        if (isFeedback) {
+            header.push("Questions answered");
+        } else {
+            header.push("Score (%)", "Points earned", "Points possible");
+
+            for (let i = 1; i <= questionCount; i++) {
+                header.push(`Q${i} points`, `Q${i} out of`);
+            }
+
+            header.push("Note");
+        }
+
+        header.push("Monitoring events");
+
+        const lines = [header];
+
+        for (const { r, details, attempt } of parsed) {
+            const submitted = r.submitted_at instanceof Date
+                ? formatDate.format(r.submitted_at).replace(",", "")
+                : r.submitted_at;
+
+            const minutes = r.duration_seconds === null
+                ? ""
+                : (Number(r.duration_seconds) / 60).toFixed(1);
+
+            const line = [r.student_name, attempt, submitted, minutes];
+
+            if (isFeedback) {
+                line.push(details.filter((q) =>
+                    Array.isArray(q.exchanges) && q.exchanges.some((e) => String(e?.answer || "").trim())
+                ).length);
+            } else {
+                const failed = Boolean(r.grading_failed);
+                let earned = 0;
+                let possible = 0;
+
+                for (const q of details) {
+                    earned += Number(q.score) || 0;
+                    possible += Number(q.maxPoints) || 0;
+                }
+
+                line.push(
+                    failed || r.score_percent === null ? "" : r.score_percent,
+                    failed || details.length === 0 ? "" : earned,
+                    possible || ""
+                );
+
+                for (let i = 0; i < questionCount; i++) {
+                    const q = details[i];
+                    line.push(
+                        !q || failed || q.score === undefined ? "" : Number(q.score) || 0,
+                        q ? Number(q.maxPoints) || "" : ""
+                    );
+                }
+
+                line.push(failed ? "Grading failed - grade this attempt again on the results page" : "");
+            }
+
+            line.push(Number(r.event_count) || 0);
+            lines.push(line);
+        }
+
+        const csv = "\ufeff" + lines.map((l) => l.map(csvCell).join(",")).join("\r\n") + "\r\n";
+        const fileCode = String(test.test_code).replace(/[^A-Za-z0-9_-]/g, "");
+
+        res.set("Content-Type", "text/csv; charset=utf-8");
+        res.set("Content-Disposition", `attachment; filename="AINT-${fileCode}-results.csv"`);
+        res.set("Cache-Control", "no-store");
+        res.send(csv);
+
+    } catch (err) {
+        next(err);
+    }
+});
+
+
 // Test codes are short, so limit how fast they can be guessed
 
 // Validate a student's random exam-attempt token and return its SHA-256 hash.
@@ -3204,6 +3376,7 @@ app.post("/api/tests/:code/start", rateLimit(200, 60 * 1000), async (req, res, n
                 t.test_type,
                 t.feedback_release,
                 t.feedback_per_question,
+                t.is_closed,
                 EXISTS (
                     SELECT 1
                     FROM Test_Reading_Materials rm
@@ -3222,6 +3395,16 @@ app.post("/api/tests/:code/start", rateLimit(200, 60 * 1000), async (req, res, n
             return res.status(404).json({
                 success: false,
                 error: "Test not found."
+            });
+        }
+
+        if (test.is_closed) {
+            await conn.rollback();
+            return res.status(403).json({
+                success: false,
+                error: test.test_type === "FEEDBACK"
+                    ? "This assessment is closed, so it can't be started. Ask your teacher if you think this is a mistake."
+                    : "This test is closed, so it can't be started. Ask your teacher if you think this is a mistake."
             });
         }
 
