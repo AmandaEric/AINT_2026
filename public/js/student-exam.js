@@ -496,6 +496,23 @@ function stopTimer() {
 // STUDENT: SAVING ANSWERS
 // ==========================================
 
+// Save the student's answer to the question itself (not a follow-up).
+// It is saved once: if they change it and try again (for example after
+// the AI couldn't respond), the saved answer is replaced, not repeated.
+function saveOriginalAnswer(answer) {
+    if (!exam.current || !answer) return;
+
+    const saved = exam.current.exchanges.find(
+        (exchange) => exchange.question === exam.current.question
+    );
+
+    if (saved) {
+        saved.answer = answer;
+    } else {
+        recordAnswer(exam.current.question, answer);
+    }
+}
+
 function saveUnsentAnswer() {
     if (!exam.current || !el.responseBox) {
         return;
@@ -514,7 +531,7 @@ function saveUnsentAnswer() {
     }
 
     // Always associate this answer with the original exam question.
-    recordAnswer(exam.current.question, answer);
+    saveOriginalAnswer(answer);
     exam.lastRecordedAnswer = answer;
 }
 
@@ -1393,7 +1410,7 @@ async function handleEvaluate() {
     }
 
     // Save the original answer.
-    recordAnswer(originalQuestion, answer);
+    saveOriginalAnswer(answer);
     exam.lastRecordedAnswer = answer;
 
     // Keep the evaluation hidden from the student.
@@ -1483,8 +1500,24 @@ async function handleEvaluate() {
     } catch (error) {
         console.error("AI ERROR:", error);
 
+        // The answer's clip stopped above. Start a new one so the student
+        // is still recorded while they try again.
+        if (
+            typeof startAnswerRecording === "function" &&
+            exam.current &&
+            exam.current.question === originalQuestion &&
+            !followUpNeedsAnswer
+        ) {
+            startAnswerRecording({
+                questionId: exam.current.id,
+                question: originalQuestion,
+                kind: "answer"
+            });
+        }
+
         alert(
-            "The AI could not evaluate your answer. Please try again."
+            "The AI could not respond to your answer. Your answer is saved. " +
+            "Please try again in a moment (you can change your answer first)."
         );
 
     } finally {
