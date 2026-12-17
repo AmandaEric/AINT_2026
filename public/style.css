@@ -496,6 +496,34 @@ body.exam-active .start:hover:not(:disabled) {
     box-shadow: none;
 }
 
+/* Every question answered: Finish/Stop becomes the main button. */
+body.exam-active.all-answered .start,
+body.assessment-page.exam-active.all-answered .start {
+    min-width: 200px;
+    min-height: 52px;
+    padding: 8px 28px;
+    border-color: #e0775c;
+    background: #f69176;
+    color: #223e5b;
+    box-shadow: 0 6px 16px rgba(246, 145, 118, 0.35);
+    font-size: 26px;
+}
+
+body.exam-active.all-answered .start:hover:not(:disabled),
+body.assessment-page.exam-active.all-answered .start:hover:not(:disabled) {
+    background: #e0775c;
+}
+
+/* Nothing left to answer, so hide the answer box and its buttons. */
+body.exam-active.all-answered .evaluate,
+body.exam-active.all-answered .finish-hint,
+body.exam-active.all-answered .response-container .answer-heading,
+body.exam-active.all-answered .response-row,
+body.exam-active.all-answered .word-count,
+body.exam-active.all-answered .photo-answer {
+    display: none;
+}
+
 /* ---------- QUESTION DISPLAY ---------- */
 
 .question-output {

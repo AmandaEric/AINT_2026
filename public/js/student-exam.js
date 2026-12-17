@@ -624,6 +624,15 @@ bindEvent(el.startButton, "click", async () => {
                 return;
             }
 
+            if (isPhoneOrTablet()) {
+                alert(
+                    "Graded tests can't be taken on a phone or tablet.\n\n" +
+                    "Please use a laptop or desktop computer with Google Chrome and the AINT Exam Monitor extension. " +
+                    "Practice assessments (on the Assessments page) work on phones."
+                );
+                return;
+            }
+
             if (!isWindowMaximized()) {
                 alert("Please make your browser window full size, then click Start again.\n\nMac: double-click the top bar of the window. Windows: click the maximize button.");
                 return;
@@ -803,6 +812,7 @@ bindEvent(el.startButton, "click", async () => {
             notifyAintExtension("START");
         }
         document.body.classList.add("exam-active");
+        document.body.classList.remove("all-answered");
         // Hide the extension notice once the exam starts.
         const extensionNotice = document.getElementById("extensionNotice");
 
@@ -898,7 +908,7 @@ async function submitExam() {
         stopProctoring();
         notifyAintExtension("STOP");
         clearExamSession();
-        document.body.classList.remove("exam-active");
+        document.body.classList.remove("exam-active", "all-answered");
         return;
     }
 
@@ -938,7 +948,7 @@ async function submitExam() {
         window.aintFullscreenRequired = false;
         leaveFullscreen();
         clearExamSession();
-        document.body.classList.remove("exam-active");
+        document.body.classList.remove("exam-active", "all-answered");
         document.body.classList.add("exam-done");
 
         if (el.questionText) {
@@ -1111,6 +1121,14 @@ function showQuestionImage(src) {
         questionImage.hidden = true;
         imageContainer.classList.remove("show-image");
     }
+}
+
+// Graded tests need Chrome on a computer (for the extension), so spot
+// phones and tablets, including iPads that report themselves as a Mac.
+function isPhoneOrTablet() {
+    const ua = navigator.userAgent || "";
+    return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) ||
+        (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 }
 
 // "Question 2 of 5" with a small bar (only on pages that have the element).
@@ -1359,6 +1377,8 @@ function askNextQuestion() {
         showQuestionImage("");
         resetPhotoAnswer(false);
         if (el.evaluateButton) el.evaluateButton.disabled = true;
+        // Nothing left to answer: Finish/Stop is now the button to press.
+        document.body.classList.add("all-answered");
         return;
     }
 
