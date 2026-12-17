@@ -398,6 +398,12 @@ button:disabled {
     gap: 8px;
 }
 
+/* Testing page: Start Test under the name and code boxes (see placeStartButton). */
+.exam-info .start.start-at-top {
+    width: 100%;
+    margin: 4px 0 0;
+}
+
 .finish-hint {
     margin: 0;
     max-width: 180px;
