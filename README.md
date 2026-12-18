@@ -85,7 +85,9 @@ recognition needs localhost or https to get microphone permission.
 The AI provider (Google Gemini, OpenAI, Anthropic Claude, Groq, OpenRouter, Mistral AI, DeepSeek, xAI Grok, Together AI, Fireworks AI or Cerebras, with an optional backup) is chosen
 on the AI and database settings page, not in .env.
 
-There is no talking avatar: questions and follow-ups are shown as text only.
+A small cartoon avatar (public/js/avatar.js) reads each question and follow-up aloud with
+the browser's built-in voice; the text stays on screen. Students can press Read again or
+turn the voice off. It stops talking when the student starts answering.
 
 ## 4. Browser support
 Speech recognition (SpeechRecognition / webkitSpeechRecognition) works in Chrome and
