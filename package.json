@@ -8,7 +8,8 @@
         "migrate": "node scripts/migrate.js",
         "generate-setup-code": "node scripts/generate-setup-code.js",
         "create-admin": "node scripts/create-admin.js",
-        "build-extension": "bash scripts/build-extension.sh"
+        "build-extension": "bash scripts/build-extension.sh",
+        "test": "node --test --test-concurrency=1 \"tests/*.test.js\""
     },
     "dependencies": {
         "cors": "^2.8.6",

@@ -17,6 +17,7 @@ AI testing students. Ask questions, Records answers, evaluates response, and fol
                                 After changing it, raise the version in
                                 manifest.json and run: npm run build-extension
     docs/                       setup and test-creation guides (.docx)
+    tests/                      automated tests (npm test), see section 5
 
 Only public/ is served to browsers. Never put secrets or backend code there.
 
@@ -92,3 +93,32 @@ Speech recognition (SpeechRecognition / webkitSpeechRecognition) works in Chrome
 Edge. In other browsers students type their answers instead. Graded exams need Chrome,
 because they use the AINT Exam Monitor extension. Feedback assessments work in any
 up-to-date browser.
+
+## 5. Automated tests
+    npm test
+
+This starts the real server on a new, empty database named aint_test_..., runs about
+45 checks and deletes that database again. Your real database is never touched. It uses
+a fake AI (tests/helpers/fake-ai.js) instead of a real provider, so it costs nothing and
+gives the same answers every time. A full run takes a few seconds.
+
+What it checks:
+- pages.test.js: every page loads, every header has the same tabs, and no page links to
+  a missing file.
+- graded-test.test.js: a student starts, gets follow-ups, submits once (a second submit is
+  refused), the teacher sees the score and can export a CSV. The answer key never reaches
+  the student, and the AI never sees the student's name.
+- practice-assessment.test.js: instant feedback, feedback held for teacher review, the
+  class overview.
+- attempts-and-closing.test.js: attempt limits, Close Test / Reopen, deleting attempts
+  and tests without leaving anything behind.
+- teacher-access.test.js: teacher pages need a login, and one teacher can't see or change
+  another teacher's tests.
+
+It needs MySQL running. It logs in with the DB_* values in .env (or TEST_DB_HOST,
+TEST_DB_PORT, TEST_DB_USER, TEST_DB_PASSWORD if set), and that user must be allowed to
+create databases. On GitHub the same tests run by themselves on every pull request
+(.github/workflows/tests.yml).
+
+When you change how the site works, run npm test. If a test fails, read its name: it
+says what broke. Add a test when you add a feature.
