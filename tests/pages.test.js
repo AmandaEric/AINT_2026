@@ -22,7 +22,7 @@ test("the server answers /health", async () => {
 test("the home address shows the testing page", async () => {
     const r = await app.api("/");
     assert.equal(r.status, 200);
-    assert.match(r.data, /Artificial Intelligence Testing Center/);
+    assert.match(r.data, /<h1>Testing Center<\/h1>/);
 });
 
 for (const page of pages) {
