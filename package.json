@@ -9,6 +9,7 @@
         "generate-setup-code": "node scripts/generate-setup-code.js",
         "create-admin": "node scripts/create-admin.js",
         "build-extension": "bash scripts/build-extension.sh",
+        "grading-experiment": "node scripts/grading-experiment.js",
         "test": "node --test --test-concurrency=1 \"tests/*.test.js\""
     },
     "dependencies": {

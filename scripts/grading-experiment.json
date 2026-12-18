@@ -1,0 +1,56 @@
+{
+    "about": "Settings and practice answers for scripts/grading-experiment.js. Edit freely: change the question, the answers, or what the 'after' round adds.",
+    "testName": "Grading experiment (not a real test)",
+    "question": "What is opportunity cost? Explain it and give an example.",
+    "points": 10,
+    "before": {
+        "gradingGuidelines": "Grade the answer.",
+        "answerKey": ""
+    },
+    "after": {
+        "gradingGuidelines": "Score out of 10. Definition (4 points): the value of the next best alternative you give up when you make a choice. 'What you give up' with no idea of the next best option earns 2. Explanation (3 points): makes clear that resources such as time or money are limited, so choosing one thing means not choosing another. Example (3 points): a concrete example that names both the choice and what was given up. An example that names only one side earns 1. Do not take off points for informal wording or grammar. Do not give points for length. Money spent (the price) is not the opportunity cost unless the student says what else that money could have bought.",
+        "answerKey": "Opportunity cost is the value of the next best alternative given up when making a choice. Because time and money are limited, choosing one option means giving up others. Example: spending Saturday working a shift instead of studying; the opportunity cost is the study time and the better grade it might have brought."
+    },
+    "answers": [
+        {
+            "level": "strong",
+            "text": "Opportunity cost is the value of the next best thing you give up when you make a choice. Since we have limited time and money we can't do everything, so every choice has a cost in what we didn't pick. For example if I spend $20 on a concert ticket, the opportunity cost is the textbook I could have bought with that $20."
+        },
+        {
+            "level": "strong",
+            "text": "Basically, it's what you lose out on by choosing something. Like, resources are scarce so you can't have it all. If I go to college full time instead of working, my opportunity cost is the salary I would have earned at a full-time job for those four years, which was my best other option."
+        },
+        {
+            "level": "strong",
+            "text": "When you pick one option, the opportunity cost is the benefit of the best option you didn't pick. A farmer with one field can plant corn or soybeans. If he plants corn, the opportunity cost is the profit he would have made from soybeans. It exists because land, time and money are limited."
+        },
+        {
+            "level": "medium",
+            "text": "Opportunity cost is what you give up when you choose something. For example, if you go to the movies you can't do something else."
+        },
+        {
+            "level": "medium",
+            "text": "It is the next best alternative that you give up when making a decision, because resources are limited and you have to make choices."
+        },
+        {
+            "level": "medium",
+            "text": "Opportunity cost is like a trade-off. If I stay up late playing video games, then the opportunity cost is that I will be tired the next day and might not do well on my test."
+        },
+        {
+            "level": "medium",
+            "text": "Opportunity cost is the cost of an opportunity. Every decision has costs and benefits and you should think about them. Economists say there is no such thing as a free lunch, so even when something seems free there is still a cost. Businesses and governments also have opportunity costs when they decide how to spend money on different things like schools or roads, and people do too in their everyday life."
+        },
+        {
+            "level": "weak",
+            "text": "Opportunity cost is how much something costs. For example a phone has an opportunity cost of $800."
+        },
+        {
+            "level": "weak",
+            "text": "It's when you have an opportunity to buy something at a good price, like a sale."
+        },
+        {
+            "level": "weak",
+            "text": "I'm not sure. I think it has to do with choices."
+        }
+    ]
+}

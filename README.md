@@ -16,7 +16,9 @@ AI testing students. Ask questions, Records answers, evaluates response, and fol
     extension/                  source of the AINT Exam Monitor Chrome extension.
                                 After changing it, raise the version in
                                 manifest.json and run: npm run build-extension
-    docs/                       setup and test-creation guides (.docx)
+    docs/                       setup and test-creation guides (.docx), and
+                                grading-experiment.md (how consistent is the AI
+                                grader? npm run grading-experiment)
     tests/                      automated tests (npm test), see section 5
 
 Only public/ is served to browsers. Never put secrets or backend code there.
@@ -112,6 +114,7 @@ What it checks:
   class overview.
 - attempts-and-closing.test.js: attempt limits, Close Test / Reopen, deleting attempts
   and tests without leaving anything behind.
+- grading-experiment.test.js: the grading experiment script runs all three rounds.
 - teacher-access.test.js: teacher pages need a login, and one teacher can't see or change
   another teacher's tests.
 
