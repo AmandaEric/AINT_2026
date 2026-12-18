@@ -2199,3 +2199,86 @@ body[data-page="testing"].exam-done .question-progress {
     body[data-page="testing"] .center-screen { order: 1; }
     body[data-page="testing"] .testing-intro .exam-setup-instructions { order: 2; }
 }
+
+/* ---------- QUESTION READER AVATAR (js/avatar.js) ---------- */
+
+.question-with-avatar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+}
+.question-with-avatar .question-text { flex: 1; text-align: left; }
+
+.question-avatar {
+    display: none;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 112px;
+}
+body.exam-active .question-avatar { display: flex; }
+body:not(.exam-active) .question-with-avatar .question-text { text-align: center; }
+
+.avatar-face { width: 92px; height: 92px; overflow: visible; }
+
+/* Smiles when quiet; the open mouth shows only while talking. */
+.avatar-mouth {
+    display: none;
+    transform-box: fill-box;
+    transform-origin: center;
+}
+.question-avatar.talking .avatar-mouth { display: inline; }
+.question-avatar.talking .avatar-smile { display: none; }
+.question-avatar.talking .avatar-mouth { animation: avatar-talk 0.28s ease-in-out infinite alternate; }
+.question-avatar.talking.word .avatar-mouth { animation: avatar-word 0.22s ease-out; }
+
+.avatar-eyes {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: avatar-blink 4.5s infinite;
+}
+.question-avatar.talking .avatar-face { animation: avatar-bob 0.9s ease-in-out infinite alternate; }
+
+@keyframes avatar-talk { from { transform: scaleY(0.3); } to { transform: scaleY(1); } }
+@keyframes avatar-word { 0% { transform: scaleY(1.1); } 100% { transform: scaleY(0.4); } }
+@keyframes avatar-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+@keyframes avatar-bob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+
+.avatar-controls { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+.avatar-controls button {
+    width: 100%;
+    margin: 0;
+    min-height: 0;
+    padding: 4px 6px;
+    border: 1px solid #c9d6e2;
+    border-radius: 999px;
+    background: #fff;
+    color: #223e5b;
+    font-size: 12px;
+    font-family: Arial, sans-serif;
+    letter-spacing: 0;
+    text-transform: none;
+    box-shadow: none;
+    cursor: pointer;
+}
+.avatar-controls button:hover:not(:disabled) { background: #eef3f8; }
+.avatar-controls button:disabled { opacity: 0.5; cursor: default; }
+.avatar-voice[aria-pressed="false"] { color: #6b7a88; }
+
+@media (prefers-reduced-motion: reduce) {
+    .question-avatar .avatar-mouth,
+    .question-avatar .avatar-eyes,
+    .question-avatar .avatar-face { animation: none !important; }
+    .question-avatar.talking .avatar-mouth { transform: scaleY(0.8); }
+}
+
+@media (max-width: 600px) {
+    .question-with-avatar { flex-direction: column; gap: 8px; }
+    .question-with-avatar .question-text { text-align: center; }
+    .question-avatar { flex-direction: row; width: auto; }
+    .avatar-face { width: 60px; height: 60px; }
+    .avatar-controls { flex-direction: row; width: auto; }
+    .avatar-controls button { width: auto; padding: 4px 10px; }
+}
