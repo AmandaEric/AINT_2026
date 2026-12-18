@@ -1235,11 +1235,54 @@
        VIEW EXISTING TESTS
        ---------------------------------------------------------- */
 
+    // The results panel opens right under the test it belongs to.
+    // There is one panel (#resultsList); it moves to the clicked test.
+    let resultsOpenFor = null;
+
+    function parkResults() {
+        const results = $("resultsList");
+        const tests = $("myTests");
+        if (results && tests && results.parentNode !== tests.parentNode) {
+            tests.after(results);
+        }
+    }
+
+    function closeResults() {
+        const results = $("resultsList");
+        if (results) results.hidden = true;
+        resultsOpenFor = null;
+        document.querySelectorAll("#myTests .test-card").forEach((card) => {
+            card.classList.remove("results-open");
+            const button = card.querySelector(".view-results");
+            if (button) {
+                button.textContent = "View Results";
+                button.setAttribute("aria-expanded", "false");
+            }
+        });
+    }
+
+    function openResultsUnder(card, code) {
+        const results = $("resultsList");
+        if (!results) return;
+        closeResults();
+        card.after(results);
+        results.hidden = false;
+        resultsOpenFor = code;
+        card.classList.add("results-open");
+        const button = card.querySelector(".view-results");
+        if (button) {
+            button.textContent = "Hide Results";
+            button.setAttribute("aria-expanded", "true");
+        }
+    }
+
     async function loadTests() {
         const container = $("myTests");
 
         if (!container) return;
 
+        // Keep the results panel out of the list while it is rebuilt.
+        parkResults();
         container.textContent = "Loading tests...";
 
         try {
@@ -1322,15 +1365,20 @@
                     }
                 );
 
-                const resultsButton = makeButton("View Results", "btn-secondary", async () => {
-                    const resultsContainer = $("resultsList");
-                
-                    if (resultsContainer) {
-                        resultsContainer.hidden = false;
+                const resultsButton = makeButton("View Results", "btn-secondary view-results", async () => {
+                    if (resultsOpenFor === test.code && !$("resultsList")?.hidden) {
+                        closeResults();
+                        return;
                     }
-                
+
+                    // Results from another test must not show under this one.
+                    if ($("resultsList")) $("resultsList").textContent = "";
+                    openResultsUnder(card, test.code);
                     await loadResults(test.code);
+                    card.scrollIntoView({ behavior: "smooth", block: "start" });
                 });
+                resultsButton.setAttribute("aria-expanded", "false");
+                resultsButton.setAttribute("aria-controls", "resultsList");
 
                 const deleteButton = makeButton("Delete Test", "delete-test btn-danger", async () => {
                     const confirmed = confirm(
@@ -1349,6 +1397,11 @@
                         await api(`/api/tests/${encodeURIComponent(test.code)}`, {
                             method: "DELETE"
                         });
+
+                        if (resultsOpenFor === test.code) {
+                            parkResults();
+                            closeResults();
+                        }
 
                         alert(`Test "${test.name}" was successfully deleted.`);
 
@@ -1372,7 +1425,17 @@
                 );
 
                 container.appendChild(card);
+
+                // Results that were open stay open under their test.
+                if (resultsOpenFor === test.code && !$("resultsList")?.hidden) {
+                    openResultsUnder(card, test.code);
+                    loadResults(test.code);
+                }
             });
+
+            if (resultsOpenFor && !container.querySelector(".test-card.results-open")) {
+                closeResults();
+            }
         } catch (error) {
             container.textContent =
                 `Could not load tests: ${error.message}`;
@@ -3229,6 +3292,9 @@ function renderProctoringReport(events, container) {
             "click",
             async () => {
                 showScreen("testsScreen");
+                // Start with every test's results closed.
+                parkResults();
+                closeResults();
                 await loadTests();
             }
         );
