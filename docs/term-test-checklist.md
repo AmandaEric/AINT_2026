@@ -33,11 +33,13 @@ Use a made-up student name such as **QA Student 1** so the test data is easy to 
 - [ ] 1.2 Create a **graded test** called `QA graded` with:
       one objective, one semi-objective and one open-ended question (different point values),
       **Allow photo** turned on for one question, a picture attached to one question,
+      an **answer key** on the objective question,
       **2 attempts**, a **5-minute timer**, one approved website (for example wikipedia.org)
       and a reading material file.
 - [ ] 1.3 Create a **feedback assessment** called `QA feedback` with 3 questions, an example of a
       strong answer on one, photo allowed on one, and **I review feedback first** (teacher release).
 - [ ] 1.4 Edit `QA graded`: change one question's text and points, then save. The changes show when you open it again.
+- [ ] 1.4b The answer key never shows on the student's screen. After grading, the objective question's feedback says which parts of the key were covered or missing.
 - [ ] 1.5 **Copy code** works on both tests.
 
 ## 2. Graded test — Laptop-Chrome (with the extension)

@@ -149,6 +149,10 @@
                     The type tells the AI how to grade and when to ask a follow-up question.
                     You can mix types. Students get the questions in random order.
                 </p>
+                <p class="card-help graded-only">
+                    Optional: add an <strong>answer key</strong> to a question. The AI grades against it,
+                    so scores are more consistent. Students never see the answer key.
+                </p>
                 <p class="card-help feedback-only">
                     For each question you can add an example of a strong answer. The AI compares
                     the student's answer with it, and you can choose to show it to students afterwards.
@@ -168,10 +172,12 @@
                             rows="2" maxlength="1000"
                             placeholder="Type a question, e.g. What organelle produces most of a cell's energy?"></textarea>
 
-                        <label class="sr-only feedback-only" for="objectiveExample">Example of a strong answer</label>
-                        <textarea id="objectiveExample" class="admin-question-text example-input feedback-only"
+                        <label class="sr-only example-label" for="objectiveExample">Answer key</label>
+                        <textarea id="objectiveExample" class="admin-question-text example-input"
                             rows="2" maxlength="2000"
-                            placeholder="Example of a strong answer (optional). A strong answer, e.g. The mitochondria. It releases energy from glucose."></textarea>
+                            data-feedback-placeholder="Example of a strong answer (optional). A strong answer, e.g. The mitochondria. It releases energy from glucose."
+                            data-graded-placeholder="Answer key (optional, students never see it), e.g. Mitochondria. It releases energy from glucose."
+                            placeholder="Answer key (optional, students never see it), e.g. Mitochondria. It releases energy from glucose."></textarea>
 
                         <div class="q-composer-row">
                             <label class="mini-field graded-only" for="objectivePoints">
@@ -208,10 +214,12 @@
                             rows="2" maxlength="1000"
                             placeholder="Type a question, e.g. Is a virus alive? Explain your answer."></textarea>
 
-                        <label class="sr-only feedback-only" for="semiExample">Example of a strong answer</label>
-                        <textarea id="semiExample" class="admin-question-text example-input feedback-only"
+                        <label class="sr-only example-label" for="semiExample">Answer key</label>
+                        <textarea id="semiExample" class="admin-question-text example-input"
                             rows="2" maxlength="2000"
-                            placeholder="Example of a strong answer (optional). A strong answer, including the reasoning you would expect."></textarea>
+                            data-feedback-placeholder="Example of a strong answer (optional). A strong answer, including the reasoning you would expect."
+                            data-graded-placeholder="Answer key (optional, students never see it): the correct answer and the reasoning a full-points answer must include."
+                            placeholder="Answer key (optional, students never see it): the correct answer and the reasoning a full-points answer must include."></textarea>
 
                         <div class="q-composer-row">
                             <label class="mini-field graded-only" for="semiPoints">
@@ -248,10 +256,12 @@
                             rows="2" maxlength="1000"
                             placeholder="Type a question, e.g. Which invention changed daily life the most, and why?"></textarea>
 
-                        <label class="sr-only feedback-only" for="qualitativeExample">Example of a strong answer</label>
-                        <textarea id="qualitativeExample" class="admin-question-text example-input feedback-only"
+                        <label class="sr-only example-label" for="qualitativeExample">Answer key</label>
+                        <textarea id="qualitativeExample" class="admin-question-text example-input"
                             rows="2" maxlength="2000"
-                            placeholder="Example of a strong answer (optional). What a thoughtful answer would cover."></textarea>
+                            data-feedback-placeholder="Example of a strong answer (optional). What a thoughtful answer would cover."
+                            data-graded-placeholder="Answer key (optional, students never see it): the points a strong answer covers. Other well-argued ideas can also earn points."
+                            placeholder="Answer key (optional, students never see it): the points a strong answer covers. Other well-argued ideas can also earn points."></textarea>
 
                         <div class="q-composer-row">
                             <label class="mini-field graded-only" for="qualitativePoints">
