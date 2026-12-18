@@ -547,6 +547,7 @@
     white-space: pre-wrap;
 }
 .q-example b { color: var(--teal-dark); }
+.q-answer-key { border-left-color: #223e5b; background: #f3f6fa; }
 
 .radio-line { display: flex; gap: 8px; align-items: center; font-size: 14px; cursor: pointer; }
 .radio-line input { accent-color: var(--teal-dark); }

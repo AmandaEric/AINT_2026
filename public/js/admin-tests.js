@@ -99,6 +99,7 @@
         if ($("typeLockedNote")) $("typeLockedNote").hidden = !locked;
 
         $("createScreen")?.classList.toggle("feedback-mode", isFeedbackTest());
+        updateExampleFieldLabels();
 
         if ($("createTest") && !editingTest) {
             $("createTest").textContent = isFeedbackTest() ? "Create Assessment" : "Create Test";
@@ -491,15 +492,31 @@
 
             if (question.exampleAnswer) {
                 const example = document.createElement("div");
-                example.className = "q-example feedback-only";
+                example.className = isFeedbackTest() ? "q-example" : "q-example q-answer-key";
                 const label = document.createElement("b");
-                label.textContent = "Example of a strong answer: ";
+                label.textContent = isFeedbackTest()
+                    ? "Example of a strong answer: "
+                    : "Answer key (students never see it): ";
                 example.append(label, document.createTextNode(question.exampleAnswer));
                 list.appendChild(example);
             }
         });
 
         updateTestSummary();
+    }
+
+    // Graded tests call this field the answer key (the AI grades against
+    // it; students never see it). Feedback assessments call it an example
+    // of a strong answer (students may see it afterwards). Same column.
+    function updateExampleFieldLabels() {
+        const feedback = isFeedbackTest();
+        document.querySelectorAll("#createScreen .example-input").forEach((input) => {
+            const text = feedback ? input.dataset.feedbackPlaceholder : input.dataset.gradedPlaceholder;
+            if (text) input.placeholder = text;
+        });
+        document.querySelectorAll("#createScreen .example-label").forEach((label) => {
+            label.textContent = isFeedbackTest() ? "Example of a strong answer" : "Answer key";
+        });
     }
 
     // The bar at the bottom of the builder: "5 questions · 60 points".
@@ -539,11 +556,12 @@
         pointsLabel.className = "graded-only";
 
         const exampleLabel = document.createElement("label");
-        exampleLabel.textContent = "Example of a strong answer (optional)";
-        exampleLabel.className = "feedback-only";
+        exampleLabel.textContent = isFeedbackTest()
+            ? "Example of a strong answer (optional)"
+            : "Answer key (optional, students never see it)";
 
         const exampleInput = document.createElement("textarea");
-        exampleInput.className = "admin-question-text feedback-only";
+        exampleInput.className = "admin-question-text";
         exampleInput.rows = 3;
         exampleInput.maxLength = 2000;
         exampleInput.value = question.exampleAnswer || "";
