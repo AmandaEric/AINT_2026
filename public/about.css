@@ -1,0 +1,142 @@
+/* About page (about.html). */
+
+.about-page {
+    width: 100%;
+    max-width: 880px;
+    margin: 24px auto 40px;
+    padding: 0 20px;
+    box-sizing: border-box;
+    color: #1f2d3a;
+    line-height: 1.6;
+}
+
+.about-hero,
+.about-section {
+    margin-bottom: 20px;
+    padding: 28px 32px;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 2px 14px rgba(34, 62, 91, 0.12);
+}
+
+.about-hero {
+    text-align: center;
+    border-top: 6px solid #223e5b;
+}
+
+.about-art { width: 110px; height: auto; }
+
+.about-kicker {
+    margin: 8px 0 0;
+    color: #c4644e;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.about-hero h2 {
+    margin: 4px 0 10px;
+    color: #223e5b;
+    font-size: clamp(26px, 4vw, 34px);
+    line-height: 1.2;
+}
+
+.about-lead { max-width: 620px; margin: 0 auto 20px; font-size: 18px; color: #3b4b5b; }
+
+.about-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+.about-button {
+    padding: 10px 20px;
+    border: 2px solid #223e5b;
+    border-radius: 999px;
+    color: #223e5b;
+    font-weight: 700;
+    text-decoration: none;
+}
+.about-button.primary { background: #f4917a; border-color: #f4917a; color: #1c2f45; }
+.about-button:hover,
+.about-button:focus-visible { filter: brightness(0.95); text-decoration: underline; }
+
+.about-section h3 { margin: 0 0 10px; color: #223e5b; font-size: 22px; }
+.about-section p { margin: 0 0 12px; }
+
+.about-types {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 16px;
+}
+
+.about-type {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 18px;
+    border: 1px solid #d9e3ec;
+    border-radius: 12px;
+    background: #f7fafc;
+    color: #1f2d3a;
+    text-decoration: none;
+}
+.about-type:hover,
+.about-type:focus-visible { border-color: #223e5b; background: #eef4f9; }
+.about-type strong { font-size: 20px; color: #223e5b; }
+.about-type span:last-child { font-size: 15px; color: #4a5b6b; }
+
+.about-tag {
+    align-self: flex-start;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+.about-tag.graded { background: #f6dfd6; color: #8a3b28; }
+.about-tag.practice { background: #e1f1e7; color: #2c6a45; }
+
+.about-ai { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.about-ai li { display: flex; gap: 14px; align-items: flex-start; }
+.about-icon {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: #e9f4ee;
+    font-size: 20px;
+}
+
+.about-callout {
+    margin: 18px 0 0 !important;
+    padding: 12px 16px;
+    border-left: 4px solid #223e5b;
+    border-radius: 8px;
+    background: #eef4f9;
+}
+
+.about-maker { border-left: 6px solid #f4917a; }
+
+.about-signature { display: flex; align-items: center; gap: 12px; margin-top: 16px !important; font-size: 17px; }
+.about-avatar {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #223e5b;
+    color: #fff;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.about-links { text-align: center; font-size: 15px; }
+
+@media (max-width: 640px) {
+    .about-page { padding: 0 12px; margin-top: 12px; }
+    .about-hero, .about-section { padding: 22px 18px; }
+    .about-types { grid-template-columns: 1fr; }
+    .about-lead { font-size: 17px; }
+}
