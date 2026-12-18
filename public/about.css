@@ -120,7 +120,10 @@
 .about-maker { border-left: 6px solid #f4917a; }
 
 .about-signature { display: flex; align-items: center; gap: 12px; margin-top: 16px !important; font-size: 17px; }
+.about-avatars { display: flex; flex: 0 0 auto; }
+.about-avatars .about-avatar + .about-avatar { margin-left: -10px; background: #f69176; color: #223e5b; }
 .about-avatar {
+    border: 2px solid #fff;
     display: grid;
     place-items: center;
     width: 44px;
