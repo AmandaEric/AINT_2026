@@ -2597,10 +2597,18 @@ app.post(
                 return res.status(502).json({ success: false, error: "The AI could not write feedback for this question." });
             }
 
+            const wentWell = String(note?.wentWell || "").trim().slice(0, 1000);
+            const strengthen = String(note?.strengthen || "").trim().slice(0, 1000);
+            // An empty reply would show the student a blank note.
+            if (!wentWell && !strengthen) {
+                console.error("QUESTION FEEDBACK ERROR: the AI returned an empty note");
+                return res.status(502).json({ success: false, error: "The AI could not write feedback for this question." });
+            }
+
             res.json({
                 success: true,
-                wentWell: String(note.wentWell || "").trim().slice(0, 1000),
-                strengthen: String(note.strengthen || "").trim().slice(0, 1000),
+                wentWell,
+                strengthen,
                 exampleAnswer: test.show_examples ? example : "",
             });
         } catch (err) {
@@ -4991,13 +4999,14 @@ async function deleteOldRecordings() {
         console.error("SESSION CLEANUP ERROR:", err.message);
     }
 
-    // Photos from exams that were started but never handed in.
+    // Photos from exams that were started but never handed in. started_at
+    // is filled in by MySQL (CURRENT_TIMESTAMP), so compare it with NOW().
     try {
         await pool.execute(
             `DELETE ai FROM Answer_Images ai
                JOIN Exam_Attempts ea ON ea.attempt_id = ai.attempt_id
               WHERE ea.status = 'IN_PROGRESS'
-                AND ea.started_at < (UTC_TIMESTAMP() - INTERVAL 2 DAY)`
+                AND ea.started_at < (NOW() - INTERVAL 2 DAY)`
         );
     } catch (err) {
         console.error("PHOTO CLEANUP ERROR:", err.message);

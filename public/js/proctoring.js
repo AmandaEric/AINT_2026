@@ -41,6 +41,9 @@ async function sendProctoringEvent(event) {
                 headers: {
                     "Content-Type": "application/json"
                 },
+                // Lets the last event still reach the server when the
+                // page is being refreshed or closed.
+                keepalive: true,
                 body: JSON.stringify({
                     type: event.type,
                     details: event.details,
@@ -62,13 +65,13 @@ async function sendProctoringEvent(event) {
     }
 }
 
-function recordProctoringEvent(type, details = "") {
+function recordProctoringEvent(type, details = "", timestamp = new Date().toISOString()) {
     if (!proctoringActive) return;
 
     const event = {
         type: type,
         details: details,
-        timestamp: new Date().toISOString()
+        timestamp
     };
 
     window.aintProctoringEvents.push(event);
@@ -117,20 +120,45 @@ function pauseProctoring(milliseconds = 3000) {
     proctoringPausedUntil = Date.now() + milliseconds;
 }
 
+// Refreshing or closing the page also hides it. Wait a moment before
+// reporting a tab switch: if the page is being unloaded, "pagehide"
+// follows and reports a page reload instead.
+const TAB_HIDDEN_DELAY_MS = 250;
+let tabHiddenTimer = null;
+let tabHiddenAt = null;
+
+function flushTabHidden() {
+    if (!tabHiddenTimer) return;
+    clearTimeout(tabHiddenTimer);
+    tabHiddenTimer = null;
+    recordProctoringEvent("TAB_HIDDEN", "Student switched to another tab.", tabHiddenAt);
+}
+
 document.addEventListener("visibilitychange", () => {
     if (!proctoringActive) return;
 
     if (document.hidden) {
-        recordProctoringEvent(
-            "TAB_HIDDEN",
-            "Student switched to another tab."
-        );
+        tabHiddenAt = new Date().toISOString();
+        clearTimeout(tabHiddenTimer);
+        tabHiddenTimer = setTimeout(flushTabHidden, TAB_HIDDEN_DELAY_MS);
     } else {
+        flushTabHidden();
         recordProctoringEvent(
             "TAB_VISIBLE",
             "Student returned to the exam tab."
         );
     }
+});
+
+window.addEventListener("pagehide", () => {
+    if (!proctoringActive) return;
+
+    clearTimeout(tabHiddenTimer);
+    tabHiddenTimer = null;
+    recordProctoringEvent(
+        "PAGE_RELOAD",
+        "The exam page was refreshed, closed or left during the attempt."
+    );
 });
 
 
