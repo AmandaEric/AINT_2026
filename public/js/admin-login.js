@@ -1,13 +1,14 @@
 /*
  * ============================================================
  * admin-login.js - ADMIN LOGIN
- * Email + one-time-code login, the saved login token, adminFetch()
+ * Email + password login (with an emailed code to create or reset the
+ * password), the saved login token, adminFetch()
  * (fetch with the token attached), screen switching, and logout.
  * ============================================================
  */
 
 // ==========================================
-// ADMIN: LOGIN (email + one-time code)
+// ADMIN: LOGIN (email + password)
 // ==========================================
 
 // The login token lives in sessionStorage, so it is
@@ -15,7 +16,9 @@
 const admin = {
     token: sessionStorage.getItem("adminToken"),
     email: sessionStorage.getItem("adminEmail"),
-    pendingEmail: null
+    pendingEmail: null,
+    // Only while switching from an old login code to a password
+    oldCode: null
 };
 
 
@@ -83,16 +86,23 @@ function clearTestViews() {
 }
 
 
-// Show the "enter your email" step or the "enter the code" step
+// Show one login step: "email", "password" or "setPassword"
 function showLoginStep(step) {
 
     if (el.loginStepEmail) {
         el.loginStepEmail.hidden = step !== "email";
     }
 
-    if (el.loginStepCode) {
-        el.loginStepCode.hidden = step !== "code";
+    if (el.loginStepPassword) {
+        el.loginStepPassword.hidden = step !== "password";
     }
+
+    if (el.loginStepSetPassword) {
+        el.loginStepSetPassword.hidden = step !== "setPassword";
+    }
+
+    const focus = { email: el.loginEmail, password: el.loginPassword }[step];
+    if (focus) focus.focus();
 }
 
 
@@ -131,7 +141,8 @@ async function adminFetch(path, options) {
 }
 
 
-// Step 1: ask the server to email a code
+// Step 1: is this a returning teacher (ask for the password) or a new
+// one (the server emails a code so they can create a password)?
 async function requestLoginCode() {
 
     const email =
@@ -148,33 +159,11 @@ async function requestLoginCode() {
         el.sendCodeButton.disabled = true;
     }
 
-    setLoginMessage("Sending code...");
+    setLoginMessage("Checking...");
 
     try {
 
-        const response = await fetch(
-            `${BACKEND_URL}/api/admin/request-code`,
-            {
-
-                method: "POST",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
-                body: JSON.stringify({ email: email })
-
-            }
-        );
-
-        const data =
-            await response.json().catch(function () { return {}; });
-
-        if (!response.ok) {
-            throw new Error(
-                data.error || `Server responded with ${response.status}`
-            );
-        }
+        const data = await postLogin("/api/admin/request-code", { email: email });
 
         admin.pendingEmail = email;
 
@@ -182,33 +171,16 @@ async function requestLoginCode() {
             el.loginSentTo.textContent = email;
         }
 
-        if (el.loginCode) {
-            el.loginCode.value = "";
-        }
-
-        showLoginStep("code");
-
-        // New admin: a code was just emailed. Returning admin: use the old one.
-        setLoginMessage(
-            data.status === "existing"
-                ? "Welcome back. Enter the code you were emailed when you first signed up."
-                : "We emailed you a permanent login code. Enter it below."
-        );
-
-        if (el.loginCode) {
-            el.loginCode.focus();
+        if (data.status === "existing") {
+            showLoginStep("password");
+            setLoginMessage("");
+        } else {
+            showSetPasswordStep("signup");
+            setLoginMessage(data.message || "We emailed you a code.");
         }
 
     } catch (error) {
-
-        console.error("REQUEST CODE ERROR:", error);
-
-        setLoginMessage(
-            error instanceof TypeError
-                ? "Could not reach the server. Make sure the backend is running."
-                : error.message
-        );
-
+        showLoginError("REQUEST CODE ERROR", error);
     }
 
     if (el.sendCodeButton) {
@@ -217,16 +189,13 @@ async function requestLoginCode() {
 }
 
 
-// Step 2: check the code
+// Step 2: log in with the password
 async function verifyLoginCode() {
 
-    const code =
-        el.loginCode
-            ? el.loginCode.value.trim()
-            : "";
+    const password = el.loginPassword ? el.loginPassword.value : "";
 
-    if (code === "") {
-        setLoginMessage("Enter your login code.");
+    if (password === "") {
+        setLoginMessage("Enter your password.");
         return;
     }
 
@@ -236,68 +205,223 @@ async function verifyLoginCode() {
 
     try {
 
-        const response = await fetch(
-            `${BACKEND_URL}/api/admin/verify`,
-            {
+        const data = await postLogin("/api/admin/verify", {
+            email: admin.pendingEmail,
+            password: password
+        });
 
-                method: "POST",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
-                body: JSON.stringify({
-                    email: admin.pendingEmail,
-                    code: code
-                })
-
-            }
-        );
-
-        const data =
-            await response.json().catch(function () { return {}; });
-
-        if (!response.ok) {
-            throw new Error(
-                data.error || `Server responded with ${response.status}`
-            );
+        if (data.mustSetPassword) {
+            // Logged in with an old permanent login code: choose a password now.
+            saveLogin(data);
+            admin.oldCode = password;
+            showSetPasswordStep("upgrade");
+            setLoginMessage("");
+        } else {
+            finishLogin(data);
         }
-
-        admin.token = data.token;
-        admin.email = data.email;
-        
-        sessionStorage.setItem("adminToken", admin.token);
-        sessionStorage.setItem("adminEmail", admin.email);
-        
-        setLoginMessage("");
-        
-        // Return to AI Settings if login was requested from that page.
-        const returnTo = sessionStorage.getItem("adminReturnTo");
-        
-        if (returnTo === "ai-settings.html" ||
-            returnTo === "school-settings.html") {
-            sessionStorage.removeItem("adminReturnTo");
-            window.location.replace(returnTo);
-            return;
-        }
-        
-        showAdminPanel(true);
 
     } catch (error) {
+        showLoginError("VERIFY ERROR", error);
+    }
 
-        console.error("VERIFY ERROR:", error);
-
-        setLoginMessage(
-            error instanceof TypeError
-                ? "Could not reach the server. Make sure the backend is running."
-                : error.message
-        );
-
+    if (el.loginPassword) {
+        el.loginPassword.value = "";
     }
 
     if (el.verifyCodeButton) {
         el.verifyCodeButton.disabled = false;
     }
+}
+
+
+// "Forgot password?" (mode "reset") and "Email me a new code" (the
+// current mode): email a one-time code
+async function requestPasswordReset(mode) {
+
+    if (el.forgotPasswordButton) {
+        el.forgotPasswordButton.disabled = true;
+    }
+
+    try {
+
+        // A new teacher gets a fresh sign-up code; everyone else a reset code.
+        const data = mode === "signup"
+            ? await postLogin("/api/admin/request-code", { email: admin.pendingEmail })
+            : await postLogin("/api/admin/forgot-password", { email: admin.pendingEmail });
+
+        showSetPasswordStep(mode);
+        setLoginMessage(data.message || "We emailed you a code.");
+
+    } catch (error) {
+        showLoginError("FORGOT PASSWORD ERROR", error);
+    }
+
+    if (el.forgotPasswordButton) {
+        el.forgotPasswordButton.disabled = false;
+    }
+}
+
+
+// Save the new password: with the emailed code, or (after logging in
+// with an old login code) with that old code.
+async function saveNewPassword() {
+
+    const mode = el.loginStepSetPassword ? el.loginStepSetPassword.dataset.mode : "";
+    const code = el.emailCode ? el.emailCode.value.trim() : "";
+    const password = el.newPassword ? el.newPassword.value : "";
+    const again = el.confirmPassword ? el.confirmPassword.value : "";
+
+    if (mode !== "upgrade" && code === "") {
+        setLoginMessage("Enter the code from your email.");
+        return;
+    }
+
+    if (password.length < 8) {
+        setLoginMessage("Your password needs at least 8 characters.");
+        return;
+    }
+
+    if (password !== again) {
+        setLoginMessage("The two passwords don't match.");
+        return;
+    }
+
+    if (el.savePasswordButton) {
+        el.savePasswordButton.disabled = true;
+    }
+
+    try {
+
+        if (mode === "upgrade") {
+
+            const response = await adminFetch("/api/admin/change-password", {
+                method: "POST",
+                body: JSON.stringify({ currentPassword: admin.oldCode, newPassword: password })
+            });
+
+            const data = await response.json().catch(function () { return {}; });
+
+            if (!response.ok) {
+                throw new Error(data.error || `Server responded with ${response.status}`);
+            }
+
+            admin.oldCode = null;
+            finishLogin({ token: admin.token, email: admin.email });
+
+        } else {
+
+            const data = await postLogin("/api/admin/set-password", {
+                email: admin.pendingEmail,
+                code: code,
+                password: password
+            });
+
+            finishLogin(data);
+        }
+
+    } catch (error) {
+        showLoginError("SET PASSWORD ERROR", error);
+    }
+
+    if (el.savePasswordButton) {
+        el.savePasswordButton.disabled = false;
+    }
+}
+
+
+// POST to a login route; returns the reply, or throws its error message
+async function postLogin(path, body) {
+
+    const response = await fetch(`${BACKEND_URL}${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+    });
+
+    const data = await response.json().catch(function () { return {}; });
+
+    if (!response.ok) {
+        throw new Error(data.error || `Server responded with ${response.status}`);
+    }
+
+    return data;
+}
+
+
+function showLoginError(label, error) {
+
+    console.error(label + ":", error);
+
+    setLoginMessage(
+        error instanceof TypeError
+            ? "Could not reach the server. Make sure the backend is running."
+            : error.message
+    );
+}
+
+
+// Show the "set a password" step for a new teacher ("signup"), a
+// forgotten password ("reset"), or an old login code ("upgrade").
+function showSetPasswordStep(mode) {
+
+    if (el.loginStepSetPassword) {
+        el.loginStepSetPassword.dataset.mode = mode;
+    }
+
+    if (el.setPasswordIntro) {
+        el.setPasswordIntro.textContent =
+            mode === "upgrade"
+                ? "AINT now uses passwords. Choose your own password to replace your login code."
+                : mode === "signup"
+                    ? "Welcome! Enter the code we emailed you and create your password."
+                    : "Enter the code we emailed you and choose a new password.";
+    }
+
+    if (el.emailCodeField) {
+        el.emailCodeField.hidden = mode === "upgrade";
+    }
+
+    if (el.setPasswordLinks) {
+        el.setPasswordLinks.hidden = mode === "upgrade";
+    }
+
+    for (const input of [el.emailCode, el.newPassword, el.confirmPassword]) {
+        if (input) input.value = "";
+    }
+
+    showLoginStep("setPassword");
+
+    const first = mode === "upgrade" ? el.newPassword : el.emailCode;
+    if (first) first.focus();
+}
+
+
+function saveLogin(data) {
+
+    admin.token = data.token;
+    admin.email = data.email;
+
+    sessionStorage.setItem("adminToken", admin.token);
+    sessionStorage.setItem("adminEmail", admin.email);
+}
+
+
+// Logged in: go back to the settings page that asked for a login, or open the admin page
+function finishLogin(data) {
+
+    saveLogin(data);
+    setLoginMessage("");
+
+    const returnTo = sessionStorage.getItem("adminReturnTo");
+
+    if (returnTo === "ai-settings.html" ||
+        returnTo === "school-settings.html") {
+        sessionStorage.removeItem("adminReturnTo");
+        window.location.replace(returnTo);
+        return;
+    }
+
+    showAdminPanel(true);
 }
 
 
@@ -321,6 +445,7 @@ function logoutAdmin(tellServer) {
     admin.token = null;
     admin.email = null;
     admin.pendingEmail = null;
+    admin.oldCode = null;
 
     sessionStorage.removeItem("adminToken");
     sessionStorage.removeItem("adminEmail");
@@ -354,10 +479,25 @@ on(el.sendCodeButton, "click", requestLoginCode);
 
 on(el.verifyCodeButton, "click", verifyLoginCode);
 
-on(el.backToEmailButton, "click", function () {
+on(el.forgotPasswordButton, "click", function () {
+    requestPasswordReset("reset");
+});
+
+on(el.resendCodeButton, "click", function () {
+    const mode = el.loginStepSetPassword ? el.loginStepSetPassword.dataset.mode : "";
+    requestPasswordReset(mode === "signup" ? "signup" : "reset");
+});
+
+on(el.savePasswordButton, "click", saveNewPassword);
+
+function backToEmail() {
     setLoginMessage("");
     showLoginStep("email");
-});
+}
+
+on(el.backToEmailButton, "click", backToEmail);
+
+on(el.setPasswordBackButton, "click", backToEmail);
 
 on(el.logoutButton, "click", function () {
     logoutAdmin(true);
@@ -370,11 +510,19 @@ on(el.loginEmail, "keydown", function (event) {
     }
 });
 
-on(el.loginCode, "keydown", function (event) {
+on(el.loginPassword, "keydown", function (event) {
     if (event.key === "Enter") {
         verifyLoginCode();
     }
 });
+
+for (const input of [el.emailCode, el.newPassword, el.confirmPassword]) {
+    on(input, "keydown", function (event) {
+        if (event.key === "Enter") {
+            saveNewPassword();
+        }
+    });
+}
 
 function initAdminPage() {
     if (!el.adminLogin || !el.adminPanel) return;

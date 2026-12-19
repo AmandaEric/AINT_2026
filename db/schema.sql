@@ -22,6 +22,10 @@ CREATE TABLE `Admin` (
   `failed_attempts` int NOT NULL DEFAULT '0',
   `locked_until` bigint NOT NULL DEFAULT '0',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `password_set` tinyint(1) NOT NULL DEFAULT '0',
+  `email_code_hash` char(64) DEFAULT NULL,
+  `email_code_expires_at` bigint NOT NULL DEFAULT '0',
+  `email_code_attempts` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`Admin_id`),
   UNIQUE KEY `admin_email` (`admin_email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

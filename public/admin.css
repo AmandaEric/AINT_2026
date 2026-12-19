@@ -690,3 +690,38 @@
 @media (max-width: 600px) {
     #myTests #resultsList { margin-left: 0; padding: 14px 12px; }
 }
+
+/* ---------- LOGIN: email, password, emailed code ---------- */
+#adminLogin .login-step {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: min(380px, 100%);
+    margin-top: 8px;
+}
+#adminLogin .login-step[hidden] { display: none; }
+#adminLogin .login-step p { margin: 0 0 6px; text-align: center; }
+#adminLogin .login-step label { margin-top: 6px; font-weight: 600; text-align: left; }
+#adminLogin .login-step input { width: 100%; box-sizing: border-box; margin: 0; }
+#adminLogin .login-step > button { margin: 12px 0 0; }
+#adminLogin .login-hint { font-weight: 400; color: #5b6b7b; }
+#adminLogin .login-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+}
+#adminLogin .link-button {
+    margin: 0;
+    padding: 4px 0;
+    border: none;
+    background: none;
+    color: #223e5b;
+    font-size: 14px;
+    text-decoration: underline;
+    cursor: pointer;
+    box-shadow: none;
+}
+#adminLogin .link-button:hover { color: #f06f4f; background: none; }
+#loginMessage { max-width: 380px; text-align: center; }

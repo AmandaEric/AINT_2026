@@ -98,23 +98,34 @@ export async function startApp() {
             [sha256(token), r.insertId, Date.now() + 3600_000]);
         teachers.push(token);
     }
-    // School AI settings, so grading runs (the fake AI answers).
+    // School settings: AI (the fake AI answers), email (the fake mail
+    // sender writes to a file), and which email domains may sign up.
     await db.execute(
-        `INSERT INTO School_Settings (id, school_name, ai_provider, ai_model, ai_api_key_encrypted)
-         VALUES (1, 'Test School', 'gemini', 'fake-model', ?)
+        `INSERT INTO School_Settings (id, school_name, ai_provider, ai_model, ai_api_key_encrypted,
+                                      allowed_admin_domains, email_from_name, email_from_address,
+                                      smtp_host, smtp_port, smtp_username, smtp_password_encrypted)
+         VALUES (1, 'Test School', 'gemini', 'fake-model', ?, 'school.test', 'AINT', 'aint@school.test',
+                 'smtp.school.test', 587, 'aint', ?)
          ON DUPLICATE KEY UPDATE ai_provider = VALUES(ai_provider), ai_model = VALUES(ai_model),
-                                 ai_api_key_encrypted = VALUES(ai_api_key_encrypted)`,
-        [encryptAIKey("fake-key")]
+                                 ai_api_key_encrypted = VALUES(ai_api_key_encrypted),
+                                 allowed_admin_domains = VALUES(allowed_admin_domains),
+                                 email_from_name = VALUES(email_from_name), email_from_address = VALUES(email_from_address),
+                                 smtp_host = VALUES(smtp_host), smtp_port = VALUES(smtp_port),
+                                 smtp_username = VALUES(smtp_username),
+                                 smtp_password_encrypted = VALUES(smtp_password_encrypted)`,
+        [encryptAIKey("fake-key"), encryptAIKey("fake-smtp-password")]
     );
 
     const port = await freePort();
     const aiLog = path.join(os.tmpdir(), `${dbName}-ai.log`);
     fs.writeFileSync(aiLog, "");
+    const mailLog = path.join(os.tmpdir(), `${dbName}-mail.log`);
+    fs.writeFileSync(mailLog, "");
     const output = [];
     const server = spawn(
         process.execPath,
         ["--import", "./tests/helpers/use-fake-ai.js", "server.js"],
-        { cwd: ROOT, env: { ...env, PORT: String(port), FAKE_AI_LOG: aiLog }, stdio: ["ignore", "pipe", "pipe"] }
+        { cwd: ROOT, env: { ...env, PORT: String(port), FAKE_AI_LOG: aiLog, FAKE_MAIL_LOG: mailLog }, stdio: ["ignore", "pipe", "pipe"] }
     );
     server.stdout.on("data", (d) => output.push(String(d)));
     server.stderr.on("data", (d) => output.push(String(d)));
@@ -153,6 +164,8 @@ export async function startApp() {
         teacher: teachers[0],
         otherTeacher: teachers[1],
         aiPrompts: () => fs.readFileSync(aiLog, "utf8"),
+        // Every email the server "sent": [{ to, subject, text }, ...]
+        emails: () => fs.readFileSync(mailLog, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line)),
         serverOutput: () => output.join(""),
         async stop() {
             server.kill();
@@ -162,6 +175,7 @@ export async function startApp() {
             await conn.query(`DROP DATABASE IF EXISTS \`${dbName}\``);
             await conn.end();
             fs.rmSync(aiLog, { force: true });
+            fs.rmSync(mailLog, { force: true });
         },
     };
 }
