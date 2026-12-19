@@ -164,8 +164,11 @@ async function main() {
                 `UPDATE Admin
                     SET code_hash = ?,
                         code_salt = ?,
+                        password_set = 0,
                         failed_attempts = 0,
-                        locked_until = 0
+                        locked_until = 0,
+                        email_code_hash = NULL,
+                        email_code_expires_at = 0
                   WHERE Admin_id = ?`,
                 [codeHash, salt, existingAdmin.Admin_id]
             );
@@ -180,16 +183,22 @@ async function main() {
 
         console.log("");
         console.log(`Administrator: ${email}`);
-        console.log(`Login code:    ${code}`);
+        console.log(`Temporary login code: ${code}`);
         console.log("");
-        console.log("Give this code to the administrator privately.");
-        console.log("It is shown only once.");
+        console.log("Give this code to the administrator privately. It is shown only once.");
+        console.log("They log in with it as their password, and are then asked to");
+        console.log("choose their own password. Their tests are not affected.");
     } finally {
         await connection.end();
     }
 }
 
 main().catch(error => {
+    if (error.code === "ER_BAD_FIELD_ERROR") {
+        console.error("Could not create administrator: the database needs updating first. Run: npm run migrate");
+        process.exitCode = 1;
+        return;
+    }
     console.error("Could not create administrator:", error.message);
     process.exitCode = 1;
 });

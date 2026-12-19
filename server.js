@@ -783,128 +783,193 @@ app.get("/health", (_, res) => res.json({ success: true, app: "AINT", message: "
 app.get("/", (_, res) => res.sendFile(path.join(PUBLIC_DIR, "main.html")));
 app.use(express.static(PUBLIC_DIR));
 
-// 5 code emails per minute per IP, so the server can't be used to spam addresses
+// ==========================================
+// ADMIN LOGIN: EMAIL + PASSWORD
+//
+// New teacher:      enter email -> we email a one-time code -> enter the
+//                   code and create a password -> logged in.
+// Returning:        email + password.
+// Forgot password:  we email a one-time code -> enter it and a new password.
+//
+// Passwords are stored as a salted scrypt hash in code_hash/code_salt, so
+// nobody (not even someone with the database) can read them. Teachers who
+// still have an old permanent login code (password_set = 0) can log in
+// with it once and are then asked to create a password.
+// ==========================================
+
+const EMAIL_CODE_MINUTES = 15;
+const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_LENGTH = 128;
+
+// Returns an error message, or "" if the password is acceptable.
+function passwordProblem(password, email) {
+    if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) {
+        return `Your password needs at least ${MIN_PASSWORD_LENGTH} characters.`;
+    }
+    if (password.length > MAX_PASSWORD_LENGTH) {
+        return `Your password can be at most ${MAX_PASSWORD_LENGTH} characters.`;
+    }
+    if (password.trim().toLowerCase() === String(email || "").toLowerCase()) {
+        return "Your password can't be your email address.";
+    }
+    return "";
+}
+
+// Does what the teacher typed match their saved password (or old login code)?
+function secretMatches(admin, typed) {
+    if (!admin?.code_hash || !admin.code_salt || typeof typed !== "string" || !typed) return false;
+    // Old permanent login codes were saved in capitals, without spaces.
+    const candidate = Number(admin.password_set) ? typed : typed.trim().toUpperCase();
+    const expected = Buffer.from(admin.code_hash, "hex");
+    const given = Buffer.from(hashCode(candidate, admin.code_salt), "hex");
+    return expected.length === given.length && crypto.timingSafeEqual(expected, given);
+}
+
+async function savePassword(adminId, password) {
+    const salt = crypto.randomBytes(16).toString("hex");
+    await pool.execute(
+        `UPDATE Admin
+            SET code_hash = ?, code_salt = ?, password_set = 1,
+                failed_attempts = 0, locked_until = 0,
+                email_code_hash = NULL, email_code_expires_at = 0, email_code_attempts = 0
+          WHERE Admin_id = ?`,
+        [hashCode(password, salt), salt, adminId]
+    );
+}
+
+async function startSession(adminId) {
+    const rawToken = createSessionToken();
+    await pool.execute(
+        `INSERT INTO Sessions (Admin_id, token_hash, expires_at) VALUES (?, ?, ?)`,
+        [adminId, hashToken(rawToken), Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000]
+    );
+    return rawToken;
+}
+
+// Emails a one-time code that works for EMAIL_CODE_MINUTES. Only its hash is saved.
+async function sendEmailCode(adminId, email, purpose) {
+    const code = generateCode();
+    await pool.execute(
+        `UPDATE Admin
+            SET email_code_hash = ?, email_code_expires_at = ?, email_code_attempts = 0
+          WHERE Admin_id = ?`,
+        [hashToken(code), Date.now() + EMAIL_CODE_MINUTES * 60000, adminId]
+    );
+
+    const intro = purpose === "reset"
+        ? "Use this code to choose a new AINT password."
+        : "Welcome to AINT. Use this code to create your password.";
+    const outro = purpose === "reset"
+        ? "If you didn't ask for this, ignore this email: your password has not changed."
+        : "If you didn't ask for this, ignore this email.";
+
+    await sendEmail({
+        to: email,
+        subject: purpose === "reset" ? "Your AINT password reset code" : "Your AINT sign-up code",
+        text: `${intro}\n\nYour code is: ${code}\n\nIt works for ${EMAIL_CODE_MINUTES} minutes. ${outro}`,
+        html: `<p>${intro}</p>
+             <p>Your code is: <strong style="font-size:1.4em;letter-spacing:2px">${code}</strong></p>
+             <p>It works for ${EMAIL_CODE_MINUTES} minutes. ${outro}</p>`,
+    });
+}
+
+const ADMIN_LOGIN_COLUMNS =
+    `Admin_id, admin_email, code_hash, code_salt, password_set, failed_attempts, locked_until,
+     email_code_hash, email_code_expires_at, email_code_attempts`;
+
+async function findAdminByEmail(email) {
+    const [rows] = await pool.execute(
+        `SELECT ${ADMIN_LOGIN_COLUMNS} FROM Admin WHERE admin_email = ?`,
+        [email]
+    );
+    return rows[0] ?? null;
+}
+
+const cleanEmail = (value) => String(value || "").trim().toLowerCase();
+
+// Step 1 for everyone: is this a returning teacher (ask for the password)
+// or a new one (email a code so they can create a password)?
+// 5 per minute per IP, so the server can't be used to spam addresses.
 app.post("/api/admin/request-code", rateLimit(5, 60 * 1000), async (req, res, next) => {
     try {
-        const email = (req.body.email || "").trim().toLowerCase();
+        const email = cleanEmail(req.body.email);
         if (!isValidEmail(email)) {
             return res.status(400).json({ success: false, error: "Enter a valid email address." });
         }
 
-        const [rows] = await pool.execute(
-            `SELECT Admin_id, code_hash FROM Admin WHERE admin_email = ?`,
-            [email]
-        );
-        const admin = rows[0];
+        let admin = await findAdminByEmail(email);
 
         if (admin?.code_hash) {
-            return res.json({
-                success: true,
-                status: "existing",
-                message: "This email is already registered. Enter your existing code.",
-            });
+            return res.json({ success: true, status: "existing" });
         }
 
         // Only allow new administrators from approved school email domains.
         const [settingsRows] = await pool.execute(
-            `SELECT allowed_admin_domains
-               FROM School_Settings
-              WHERE id = 1
-              LIMIT 1`
+            `SELECT allowed_admin_domains FROM School_Settings WHERE id = 1 LIMIT 1`
         );
-
-        const allowedDomains = String(
-            settingsRows[0]?.allowed_admin_domains || ""
-        )
+        const allowedDomains = String(settingsRows[0]?.allowed_admin_domains || "")
             .split(",")
-            .map(domain => domain.trim().toLowerCase().replace(/^@/, ""))
+            .map((domain) => domain.trim().toLowerCase().replace(/^@/, ""))
             .filter(Boolean);
-
-        const emailDomain = email.split("@")[1];
 
         if (allowedDomains.length === 0) {
             return res.status(403).json({
                 success: false,
-                error: "Administrator registration has not been configured by this school."
+                error: "Administrator registration has not been configured by this school.",
             });
         }
-
-        if (!allowedDomains.includes(emailDomain)) {
+        if (!allowedDomains.includes(email.split("@")[1])) {
             return res.status(403).json({
                 success: false,
-                error: "This email domain is not approved for administrator registration."
+                error: "This email domain is not approved for administrator registration.",
             });
         }
 
-        const code = generateCode();
-        const salt = crypto.randomBytes(16).toString("hex");
-        const codeHash = hashCode(code, salt);
-
-        await sendEmail({
-            to: email,
-            subject: "Your AINT Admin Login Code",
-            text: `Your permanent login code is: ${code}\n\nUse it with this email address every time you log in. Keep it somewhere safe.`,
-            html: `<p>Your permanent login code is: <strong style="font-size:1.4em;letter-spacing:2px">${code}</strong></p>
-                 <p>Use it with this email address every time you log in. Keep it somewhere safe.</p>`,
-        });
-        if (admin) {
-            await pool.execute(
-                `UPDATE Admin
-            SET code_hash = ?, code_salt = ?, failed_attempts = 0, locked_until = 0
-          WHERE Admin_id = ?`,
-                [codeHash, salt, admin.Admin_id]
-            );
-        } else {
-            await pool.execute(
-                `INSERT INTO Admin (admin_email, code_hash, code_salt) VALUES (?, ?, ?)`,
-                [email, codeHash, salt]
-            );
+        if (!admin) {
+            await pool.execute(`INSERT INTO Admin (admin_email) VALUES (?)`, [email]);
+            admin = await findAdminByEmail(email);
         }
 
-        res.json({ success: true, status: "sent", message: "Your login code was sent to your email." });
+        await sendEmailCode(admin.Admin_id, email, "signup");
+
+        res.json({
+            success: true,
+            status: "sent",
+            message: `We emailed a code to ${email}. Enter it below and create your password.`,
+        });
     } catch (err) {
         next(err);
     }
 });
 
+// Log in with email + password.
 async function verifyHandler(req, res, next) {
     try {
-        const email = (req.body.email || "").trim().toLowerCase();
-        const code = (req.body.code || "").trim().toUpperCase();
+        const email = cleanEmail(req.body.email);
+        // "code" is still accepted from older pages.
+        const password = typeof req.body.password === "string" ? req.body.password : String(req.body.code || "");
 
-        if (!email || !code) {
-            return res.status(400).json({ success: false, error: "Email and code required" });
+        if (!email || !password) {
+            return res.status(400).json({ success: false, error: "Enter your email and password." });
         }
 
-        const [rows] = await pool.execute(
-            `SELECT Admin_id, code_hash, code_salt, failed_attempts, locked_until
-         FROM Admin WHERE admin_email = ?`,
-            [email]
-        );
-        const admin = rows[0];
-
+        const admin = await findAdminByEmail(email);
         const wrong = () =>
-            res.status(401).json({ success: false, error: "That email and code don't match." });
+            res.status(401).json({ success: false, error: "That email and password don't match." });
 
-        if (!admin || !admin.code_hash) {
-            return wrong();
-        }
+        if (!admin?.code_hash) return wrong();
 
         if (Number(admin.locked_until) > Date.now()) {
             const minutes = Math.ceil((Number(admin.locked_until) - Date.now()) / 60000);
             return res.status(429).json({
                 success: false,
-                error: `Too many wrong codes. Try again in ${minutes} minute(s).`,
+                error: `Too many wrong passwords. Try again in ${minutes} minute(s), or use "Forgot password?".`,
             });
         }
 
-        const expected = Buffer.from(admin.code_hash, "hex");
-        const given = Buffer.from(hashCode(code, admin.code_salt), "hex");
-
-        if (!crypto.timingSafeEqual(expected, given)) {
+        if (!secretMatches(admin, password)) {
             const attempts = admin.failed_attempts + 1;
             const lock = attempts >= MAX_FAILED_ATTEMPTS;
-
             await pool.execute(
                 `UPDATE Admin SET failed_attempts = ?, locked_until = ? WHERE Admin_id = ?`,
                 [lock ? 0 : attempts, lock ? Date.now() + LOCKOUT_MINUTES * 60000 : 0, admin.Admin_id]
@@ -917,31 +982,139 @@ async function verifyHandler(req, res, next) {
             [admin.Admin_id]
         );
 
-        const rawToken = createSessionToken();
-        const tokenHash = hashToken(rawToken);
-        const sessionExpiresAt = Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000;
-
-        await pool.execute(
-            `INSERT INTO Sessions (Admin_id, token_hash, expires_at) VALUES (?, ?, ?)`,
-            [admin.Admin_id, tokenHash, sessionExpiresAt]
-        );
-
         res.json({
             success: true,
-            token: rawToken,
+            token: await startSession(admin.Admin_id),
             email,
             admin: { id: admin.Admin_id, email },
+            // Logged in with an old permanent login code: ask for a real password.
+            mustSetPassword: !Number(admin.password_set),
         });
     } catch (err) {
         next(err);
     }
 }
 
-// Share one rate limit across both administrator verification endpoints.
+// Share one rate limit across the routes that check passwords and codes.
 const adminVerifyRateLimit = rateLimit(20, 60 * 1000);
 
 app.post("/api/admin/verify", adminVerifyRateLimit, verifyHandler);
 app.post("/api/admin/verify-code", adminVerifyRateLimit, verifyHandler);
+
+// Forgot password: email a one-time code. The same reply whether or not the
+// email is registered, so nobody can use this to find teachers' emails.
+// The old password keeps working until a new one is saved, so a stranger
+// who types someone's email can't lock them out.
+app.post("/api/admin/forgot-password", rateLimit(5, 60 * 1000), async (req, res, next) => {
+    try {
+        const email = cleanEmail(req.body.email);
+        if (!isValidEmail(email)) {
+            return res.status(400).json({ success: false, error: "Enter a valid email address." });
+        }
+
+        const admin = await findAdminByEmail(email);
+        if (admin?.code_hash) {
+            await sendEmailCode(admin.Admin_id, email, "reset");
+        }
+
+        res.json({
+            success: true,
+            message: `If ${email} has an AINT account, we emailed it a code. It works for ${EMAIL_CODE_MINUTES} minutes.`,
+        });
+    } catch (err) {
+        next(err);
+    }
+});
+
+// Check the emailed code and save the new password. Used both for
+// creating a password (new teachers) and for resetting a forgotten one.
+app.post("/api/admin/set-password", adminVerifyRateLimit, async (req, res, next) => {
+    try {
+        const email = cleanEmail(req.body.email);
+        const code = String(req.body.code || "").trim().toUpperCase();
+        const password = req.body.password;
+
+        if (!email || !code) {
+            return res.status(400).json({ success: false, error: "Enter the code from your email." });
+        }
+
+        // Check the password first, so a weak password doesn't use up a try.
+        const problem = passwordProblem(password, email);
+        if (problem) return badRequest(res, problem);
+
+        const admin = await findAdminByEmail(email);
+        const invalid = () => res.status(401).json({
+            success: false,
+            error: "That code is wrong or has expired. Ask for a new one.",
+        });
+
+        if (!admin?.email_code_hash || Number(admin.email_code_expires_at) < Date.now()) {
+            return invalid();
+        }
+
+        const expected = Buffer.from(admin.email_code_hash, "hex");
+        const given = Buffer.from(hashToken(code), "hex");
+
+        if (!crypto.timingSafeEqual(expected, given)) {
+            const attempts = admin.email_code_attempts + 1;
+            if (attempts >= MAX_FAILED_ATTEMPTS) {
+                // Too many wrong tries: this code stops working.
+                await pool.execute(
+                    `UPDATE Admin SET email_code_hash = NULL, email_code_expires_at = 0, email_code_attempts = 0
+                      WHERE Admin_id = ?`,
+                    [admin.Admin_id]
+                );
+            } else {
+                await pool.execute(
+                    `UPDATE Admin SET email_code_attempts = ? WHERE Admin_id = ?`,
+                    [attempts, admin.Admin_id]
+                );
+            }
+            return invalid();
+        }
+
+        await savePassword(admin.Admin_id, password);
+
+        // Log out every browser that used the old password, then log in here.
+        await pool.execute(`DELETE FROM Sessions WHERE Admin_id = ?`, [admin.Admin_id]);
+
+        res.json({
+            success: true,
+            token: await startSession(admin.Admin_id),
+            email,
+            admin: { id: admin.Admin_id, email },
+        });
+    } catch (err) {
+        next(err);
+    }
+});
+
+// A logged-in teacher changes their password (also used right after
+// logging in with an old permanent login code).
+app.post("/api/admin/change-password", requireAdmin, adminVerifyRateLimit, async (req, res, next) => {
+    try {
+        const admin = await findAdminByEmail(req.admin.admin_email);
+        if (!secretMatches(admin, req.body.currentPassword)) {
+            // 403, not 401: a 401 would make the page think the login expired.
+            return res.status(403).json({ success: false, error: "Your current password is not right." });
+        }
+
+        const problem = passwordProblem(req.body.newPassword, admin.admin_email);
+        if (problem) return badRequest(res, problem);
+
+        await savePassword(admin.Admin_id, req.body.newPassword);
+
+        // Stay logged in here; log out everywhere else.
+        await pool.execute(
+            `DELETE FROM Sessions WHERE Admin_id = ? AND token_hash <> ?`,
+            [admin.Admin_id, hashToken(req.token)]
+        );
+
+        res.json({ success: true, message: "Your password was saved." });
+    } catch (err) {
+        next(err);
+    }
+});
 
 app.post("/api/admin/logout", requireAdmin, async (req, res, next) => {
     try {

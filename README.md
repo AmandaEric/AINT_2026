@@ -19,7 +19,7 @@ AI testing students. Ask questions, Records answers, evaluates response, and fol
     docs/                       setup and test-creation guides (.docx), and
                                 grading-experiment.md (how consistent is the AI
                                 grader? npm run grading-experiment)
-    tests/                      automated tests (npm test), see section 5
+    tests/                      automated tests (npm test), see section 6
 
 Only public/ is served to browsers. Never put secrets or backend code there.
 
@@ -96,7 +96,25 @@ Edge. In other browsers students type their answers instead. Graded exams need C
 because they use the AINT Exam Monitor extension. Feedback assessments work in any
 up-to-date browser.
 
-## 5. Automated tests
+## 5. Teacher logins
+Teachers log in with their email and a password they choose:
+- **New teacher:** enter your email on the Admin page. If its domain is approved (School
+  settings), AINT emails a one-time code. Enter it and create a password (at least 8
+  characters).
+- **Forgot password?** AINT emails a one-time code; enter it and choose a new password.
+  The old password keeps working until then. Choosing a new password logs out every other
+  browser.
+- Emailed codes work for 15 minutes, once, and 5 wrong tries cancel them. 5 wrong
+  passwords lock the account for 15 minutes (Forgot password? unlocks it).
+- Passwords and codes are stored only as hashes, so nobody can look them up, not even in
+  the database.
+- Teachers who still have an old permanent login code log in with it once, as their
+  password, and are then asked to choose a password. Their tests are kept.
+- If email is not working, an administrator can run
+  `npm run create-admin -- teacher@school.edu --reset`. It prints a temporary login code
+  that works the same way.
+
+## 6. Automated tests
     npm test
 
 This starts the real server on a new, empty database named aint_test_..., runs about
@@ -115,6 +133,8 @@ What it checks:
 - attempts-and-closing.test.js: attempt limits, Close Test / Reopen, deleting attempts
   and tests without leaving anything behind.
 - grading-experiment.test.js: the grading experiment script runs all three rounds.
+- admin-signup-login.test.js, admin-forgot-password.test.js, admin-old-code.test.js:
+  signing up, logging in, resetting a password, and switching from an old login code.
 - teacher-access.test.js: teacher pages need a login, and one teacher can't see or change
   another teacher's tests.
 

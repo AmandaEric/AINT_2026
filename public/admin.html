@@ -32,16 +32,41 @@
     <div id="adminLogin" role="main">
         <h2>Admin Login</h2>
         
-        <div id="loginStepEmail">
-            <input id="loginEmail" type="email" placeholder="Your email">
+        <div id="loginStepEmail" class="login-step">
+            <label for="loginEmail">Email</label>
+            <input id="loginEmail" type="email" autocomplete="username" placeholder="you@school.edu">
             <button id="sendCodeButton" type="button">Continue</button>
         </div>
 
-        <div id="loginStepCode" hidden>
-            <p>Enter your login code for <strong id="loginSentTo"></strong></p>
-            <input id="loginCode" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="ABCD2345">
+        <div id="loginStepPassword" class="login-step" hidden>
+            <p>Log in as <strong id="loginSentTo"></strong></p>
+            <label for="loginPassword">Password</label>
+            <input id="loginPassword" type="password" autocomplete="current-password">
             <button id="verifyCodeButton" type="button">Log in</button>
-            <button id="backToEmailButton" type="button">Use a different email</button>
+            <div class="login-links">
+                <button id="forgotPasswordButton" type="button" class="link-button">Forgot password?</button>
+                <button id="backToEmailButton" type="button" class="link-button">Use a different email</button>
+            </div>
+        </div>
+
+        <!-- New teachers and "Forgot password?": the emailed code + a new password.
+             After logging in with an old permanent login code, only the new
+             password boxes show. -->
+        <div id="loginStepSetPassword" class="login-step" hidden>
+            <p id="setPasswordIntro"></p>
+            <div id="emailCodeField">
+                <label for="emailCode">Code from your email</label>
+                <input id="emailCode" type="text" maxlength="8" autocomplete="one-time-code" autocapitalize="characters" placeholder="ABCD2345">
+            </div>
+            <label for="newPassword">New password <span class="login-hint">(at least 8 characters)</span></label>
+            <input id="newPassword" type="password" autocomplete="new-password">
+            <label for="confirmPassword">Type it again</label>
+            <input id="confirmPassword" type="password" autocomplete="new-password">
+            <button id="savePasswordButton" type="button">Save password and log in</button>
+            <div class="login-links" id="setPasswordLinks">
+                <button id="resendCodeButton" type="button" class="link-button">Email me a new code</button>
+                <button id="setPasswordBackButton" type="button" class="link-button">Use a different email</button>
+            </div>
         </div>
 
         <p id="loginMessage"></p>
